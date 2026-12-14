@@ -297,6 +297,34 @@ previewNewSeriesCoverFromUrl() {
     this.toast("อัปเดตรูปปกไม่สำเร็จ: " + (err.message || ""), "error");
   }
 }
+        async handleHeroCoverFile(event) {
+          const file = event?.target?.files?.[0];
+          if (!file) return;
+          if (!file.type || !file.type.startsWith("image/")) {
+            this.toast("กรุณาเลือกไฟล์รูปภาพเท่านั้น", "error");
+            event.target.value = "";
+            return;
+          }
+          try {
+            const dataUrl = await compressImageFile(file, 1600, 0.84);
+            if (!dataUrl) throw new Error("อ่านไฟล์รูปภาพไม่สำเร็จ");
+            if (typeof window.uploadAdminImage !== "function") {
+              throw new Error("ระบบอัปโหลดรูปยังไม่พร้อม กรุณารีเฟรชหน้าเว็บ");
+            }
+            const publicUrl = await window.uploadAdminImage(dataUrl, `site/hero-${Date.now()}.jpg`);
+            const urlInput = document.getElementById("adm-set-hero-poster");
+            const previewImg = document.getElementById("adm-hero-poster-preview");
+            if (urlInput) urlInput.value = publicUrl;
+            if (previewImg) previewImg.src = publicUrl;
+            this.toast("อัปโหลดรูปหน้าปกแล้ว กรุณากดปุ่มบันทึกโปรโมชั่นและหน้าปกเพจทั้งหมด", "success");
+          } catch (err) {
+            console.error("อัปโหลดรูปหน้าปกไม่สำเร็จ:", err);
+            this.toast("อัปโหลดรูปหน้าปกไม่สำเร็จ: " + (err?.message || "ไม่ทราบสาเหตุ"), "error");
+          } finally {
+            if (event?.target) event.target.value = "";
+          }
+        }
+
        previewHeroPosterFromUrl() {
           const urlInput = document.getElementById("adm-set-hero-poster");
           const previewImg = document.getElementById("adm-hero-poster-preview");
@@ -1132,7 +1160,8 @@ if (!app || !client) {
         const { error } = await client.from("categories").delete().eq("name", catName);
         if (error) throw error;
       } catch (err) {
-        console.error(err);
+        console.error("ลบหมวดหมู่บน Supabase ไม่สำเร็จ:", err);
+        app.toast("ลบหมวดหมู่บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
       }
     };
 
@@ -1176,7 +1205,8 @@ if (!app || !client) {
         const { error } = await client.from("series").delete().eq("id", seriesId);
         if (error) throw error;
       } catch (err) {
-        console.error(err);
+        console.error("ลบซีรีส์บน Supabase ไม่สำเร็จ:", err);
+        app.toast("ลบซีรีส์บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
       }
     };
 
@@ -1220,7 +1250,8 @@ if (!app || !client) {
         const { error } = await client.from("episodes").update({ is_uncut: ep.isUncut }).eq("id", episodeId);
         if (error) throw error;
       } catch (err) {
-        console.error(err);
+        console.error("เปลี่ยนสถานะตอนบน Supabase ไม่สำเร็จ:", err);
+        app.toast("เปลี่ยนสถานะตอนบน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
       }
     };
 
@@ -1231,7 +1262,8 @@ if (!app || !client) {
         const { error } = await client.from("episodes").delete().eq("id", episodeId);
         if (error) throw error;
       } catch (err) {
-        console.error(err);
+        console.error("ลบตอนบน Supabase ไม่สำเร็จ:", err);
+        app.toast("ลบตอนบน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
       }
     };
 
