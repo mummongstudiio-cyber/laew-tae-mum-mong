@@ -885,18 +885,17 @@
 
 <script>
 (function () {
-  async function initAdminSupabaseWiring() {
-   if (typeof sb !== "undefined" && !window.sb) {
-      window.sb = sb;
-    }
+  async function initAdminSupabaseWiring() {if (typeof sb !== "undefined" && !window.sb) {
+  window.sb = sb;
+}
 
-    const client = window.sb;
-    const app = window.adminApp;
+const client = window.sb;
+const app = window.adminApp;
 
-    if (!app || !client) {
-      console.warn("ยังไม่พบ adminApp หรือ window.sb — ตรวจว่ามี <script> ที่กำหนด window.adminApp และ window.sb อยู่ครบหรือไม่");
-      return;
-     }
+if (!app || !client) {
+  console.warn("ยังไม่พบ adminApp หรือ window.sb — ตรวจการประกาศ window.adminApp และ window.sb");
+  return;
+  }
 
     const loginModal = document.getElementById("sb-admin-login-modal");
     const loginForm = document.getElementById("sb-admin-login-form");
