@@ -856,5 +856,372 @@
     return { ok: true, vip_expires_at: expiresAt };
   }
 </script>
+<!-- โมดอลล็อกอินสำหรับแอดมิน (เชื่อมกับ adminSignIn และ checkIsAdmin) -->
+<div id="sb-admin-login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+  <div class="bg-luxury-card border border-luxury-pink/40 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-bold gold-pink-text">เข้าสู่ระบบแอดมิน</h2>
+      <span class="text-[11px] text-gray-400">Supabase Auth</span>
+    </div>
+    <p class="text-xs text-gray-400">กรอกอีเมลและรหัสผ่านของบัญชีที่ได้รับสิทธิ์ใน <code class="text-luxury-pink">admin_users</code></p>
+    <form id="sb-admin-login-form" class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-300 mb-1">อีเมลแอดมิน</label>
+        <input id="sb-admin-email" type="email" required placeholder="admin@example.com"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-luxury-surface border border-white/15 text-sm text-white focus:outline-none focus:border-luxury-pink" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-300 mb-1">รหัสผ่าน</label>
+        <input id="sb-admin-password" type="password" required placeholder="••••••••"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-luxury-surface border border-white/15 text-sm text-white focus:outline-none focus:border-luxury-pink" />
+      </div>
+      <button id="sb-admin-login-btn" type="submit"
+        class="w-full py-2.5 rounded-xl gold-pink-gradient text-black font-bold text-sm hover:opacity-95">
+        เข้าสู่ระบบหลังบ้าน
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  if (!window.adminApp || !window.sb) {
+    console.warn("ไม่พบ adminApp หรือ Supabase client (sb)");
+    return;
+  }
+
+  const app = window.adminApp;
+  const loginModal = document.getElementById("sb-admin-login-modal");
+  const loginForm = document.getElementById("sb-admin-login-form");
+  const loginBtn = document.getElementById("sb-admin-login-btn");
+
+  function setLoginModalVisible(show) {
+    if (!loginModal) return;
+    loginModal.classList.toggle("hidden", !show);
+  }
+
+  // เพิ่มปุ่มออกจากระบบแอดมินบน Header อัตโนมัติ
+  function injectLogoutButton() {
+    const headerLink = document.querySelector('header a[href="./index.html"]');
+    if (!headerLink || document.getElementById("sb-admin-logout-btn")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "sb-admin-logout-btn";
+    btn.type = "button";
+    btn.className = "px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-400/30 text-xs font-medium text-red-200 transition-colors";
+    btn.innerHTML = '<i class="fa-solid fa-right-from-bracket mr-1"></i>ออกจากระบบ';
+    btn.addEventListener("click", async () => {
+      await sb.auth.signOut();
+      app.toast("ออกจากระบบแอดมินแล้ว", "info");
+      setLoginModalVisible(true);
+    });
+    headerLink.parentElement.appendChild(btn);
+  }
+
+  // โหลดข้อมูลจาก Supabase มาอัปเดต app.state และ render
+  async function syncFromSupabase() {
+    try {
+      const [settingsRes, catsRes, seriesRes, epsRes, slipsRes, membersRes] = await Promise.all([
+        sb.from("site_settings").select("*").eq("id", "main").maybeSingle(),
+        sb.from("categories").select("*").order("sort_order", { ascending: true }),
+        sb.from("series").select("*").order("created_at", { ascending: false }),
+        sb.from("episodes").select("*").order("ep_number", { ascending: true }),
+        sb.from("payment_slips").select("*").order("created_at", { ascending: false }),
+        sb.from("member_profiles").select("*")
+      ]);
+
+      if (settingsRes.data?.data) {
+        app.state.settings = { ...app.state.settings, ...settingsRes.data.data };
+      }
+      if (Array.isArray(catsRes.data) && catsRes.data.length) {
+        app.state.categories = catsRes.data.map((c) => c.name);
+      }
+      if (Array.isArray(seriesRes.data)) {
+        const epsBySeries = {};
+        (epsRes.data || []).forEach((ep) => {
+          const sid = ep.series_id;
+          if (!epsBySeries[sid]) epsBySeries[sid] = [];
+          epsBySeries[sid].push({
+            id: ep.id,
+            num: ep.ep_number ?? epsBySeries[sid].length + 1,
+            title: ep.title,
+            desc: ep.description || "",
+            videoUrl: ep.video_url || "",
+            isUncut: Boolean(ep.is_uncut)
+          });
+        });
+
+        app.state.series = seriesRes.data.map((s) => ({
+          id: s.id,
+          title: s.title,
+          category: s.category || app.state.categories[0] || "โรแมนติกดราม่า",
+          isUncut: Boolean(s.is_uncut),
+          poster: s.poster_url || s.poster || "",
+          description: s.description || "",
+          episodes: epsBySeries[s.id] || []
+        }));
+      }
+      if (Array.isArray(slipsRes.data)) {
+        app.state.slips = slipsRes.data.map((sl) => ({
+          id: sl.id,
+          userId: sl.user_id,
+          userName: sl.user_name || sl.user_email || "สมาชิก",
+          userEmail: sl.user_email || "-",
+          transferTime: sl.transfer_time || "-",
+          lastDigits: sl.last_digits || "-",
+          slipDataUrl: sl.slip_url || "",
+          status: sl.status || "pending",
+          createdAt: sl.created_at
+        }));
+      }
+      if (Array.isArray(membersRes.data)) {
+        app.state.users = membersRes.data.map((m) => ({
+          id: m.user_id || m.id,
+          name: m.full_name || m.email || "สมาชิก",
+          email: m.email || "-",
+          isVip: Boolean(m.is_vip),
+          vipExpiresAt: m.vip_expires_at ? Date.parse(m.vip_expires_at) : null
+        }));
+      }
+
+      app.render();
+    } catch (err) {
+      console.error("โหลดข้อมูลจาก Supabase ไม่สำเร็จ:", err);
+      app.toast("โหลดข้อมูล Supabase บางส่วนไม่สำเร็จ ดูรายละเอียดใน Console", "error");
+    }
+  }
+
+  // 1. ผูกฟอร์มล็อกอินแอดมิน -> adminSignIn(email, password)
+  loginForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("sb-admin-email")?.value.trim() || "";
+    const password = document.getElementById("sb-admin-password")?.value || "";
+    if (!email || !password) return;
+
+    try {
+      if (loginBtn) {
+        loginBtn.disabled = true;
+        loginBtn.textContent = "กำลังตรวจสอบสิทธิ์...";
+      }
+      const res = await adminSignIn(email, password);
+      if (!res?.ok) {
+        app.toast(res?.message || "อีเมลหรือรหัสผ่านไม่ถูกต้อง", "error");
+        return;
+      }
+      setLoginModalVisible(false);
+      app.toast("เข้าสู่ระบบแอดมินสำเร็จ", "success");
+      await syncFromSupabase();
+    } catch (err) {
+      app.toast(err?.message || "เกิดข้อผิดพลาดในการล็อกอิน", "error");
+    } finally {
+      if (loginBtn) {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "เข้าสู่ระบบหลังบ้าน";
+      }
+    }
+  });
+
+  // 2. ผูก saveSettings() -> saveSiteSettings(settingsObj)
+  const origSaveSettings = app.saveSettings.bind(app);
+  app.saveSettings = async function () {
+    origSaveSettings();
+    try {
+      await saveSiteSettings(this.state.settings);
+      app.toast("ซิงก์การตั้งค่า/โปรโมชั่นขึ้น Supabase แล้ว", "success");
+    } catch (err) {
+      console.error(err);
+      app.toast("บันทึกในเครื่องแล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+    }
+  };
+
+  // 3. ผูก approveSlip(slipId, days) -> approveSlipAndGrantVip(slipId, targetUserId, days)
+  const origApproveSlip = app.approveSlip.bind(app);
+  app.approveSlip = async function (slipId, days = 30) {
+    const slip = this.state.slips.find((s) => s.id === slipId);
+    origApproveSlip(slipId, days);
+    try {
+      if (slip?.userId && !String(slip.userId).startsWith("guest_")) {
+        await approveSlipAndGrantVip(slipId, slip.userId, days);
+      } else {
+        await sb.from("payment_slips").update({ status: "approved" }).eq("id", slipId);
+      }
+      app.toast("อัปเดตสถานะสลิปและสิทธิ์ VIP บน Supabase แล้ว", "success");
+    } catch (err) {
+      console.error(err);
+      app.toast("อัปเดตสลิปบน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+    }
+  };
+
+  // 4. ผูก rejectSlip(slipId) -> อัปเดตสถานะใน payment_slips
+  const origRejectSlip = app.rejectSlip.bind(app);
+  app.rejectSlip = async function (slipId) {
+    origRejectSlip(slipId);
+    try {
+      const { error } = await sb.from("payment_slips").update({ status: "rejected" }).eq("id", slipId);
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+      app.toast("อัปเดตการปฏิเสธสลิปบน Supabase ไม่สำเร็จ", "error");
+    }
+  };
+
+  // 5. ผูก addCustomCategory() & deleteCustomCategory() -> ตาราง categories
+  const origAddCategory = app.addCustomCategory.bind(app);
+  app.addCustomCategory = async function () {
+    const name = (document.getElementById("adm-new-category-name")?.value || "").trim();
+    origAddCategory();
+    if (!name) return;
+    try {
+      const sortOrder = this.state.categories.length;
+      const { error } = await sb.from("categories").insert({ name, sort_order: sortOrder });
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+      app.toast("บันทึกหมวดหมู่บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+    }
+  };
+
+  const origDeleteCategory = app.deleteCustomCategory.bind(app);
+  app.deleteCustomCategory = async function (catName) {
+    origDeleteCategory(catName);
+    try {
+      const { error } = await sb.from("categories").delete().eq("name", catName);
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // 6. ผูก createSeries() & deleteSeries() -> ตาราง series
+  const origCreateSeries = app.createSeries.bind(app);
+  app.createSeries = async function () {
+    const title = (document.getElementById("adm-new-series-title")?.value || "").trim();
+    const category = document.getElementById("adm-new-series-cat")?.value || "";
+    const isUncut = Boolean(document.getElementById("adm-new-series-uncut")?.checked);
+    const poster = (document.getElementById("adm-new-series-poster")?.value || "").trim();
+    const description = (document.getElementById("adm-new-series-desc")?.value || "").trim();
+
+    origCreateSeries();
+    if (!title) return;
+
+    const latest = this.state.series[0];
+    try {
+      const { error } = await sb.from("series").upsert({
+        id: latest?.id,
+        title,
+        category,
+        is_uncut: isUncut,
+        poster_url: poster,
+        description
+      });
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+      app.toast("บันทึกซีรีส์บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+    }
+  };
+
+  const origDeleteSeries = app.deleteSeries.bind(app);
+  app.deleteSeries = async function (seriesId) {
+    origDeleteSeries(seriesId);
+    try {
+      const { error } = await sb.from("series").delete().eq("id", seriesId);
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // 7. ผูก createEpisode(), toggleEpisodeUncut(), deleteEpisode() -> ตาราง episodes
+  const origCreateEpisode = app.createEpisode.bind(app);
+  app.createEpisode = async function () {
+    const seriesId = document.getElementById("adm-ep-series-select")?.value || "";
+    const title = (document.getElementById("adm-ep-title-input")?.value || "").trim();
+    const desc = (document.getElementById("adm-ep-desc-input")?.value || "").trim();
+    const videoUrl = (document.getElementById("adm-ep-url-input")?.value || "").trim();
+    const isUncut = Boolean(document.getElementById("adm-ep-uncut-check")?.checked);
+
+    origCreateEpisode();
+    if (!seriesId || !title) return;
+
+    const targetSeries = this.state.series.find((s) => s.id === seriesId);
+    const createdEp = targetSeries?.episodes?.[targetSeries.episodes.length - 1];
+    try {
+      const { error } = await sb.from("episodes").insert({
+        id: createdEp?.id,
+        series_id: seriesId,
+        ep_number: createdEp?.num || 1,
+        title,
+        description: desc,
+        video_url: videoUrl,
+        is_uncut: isUncut
+      });
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+      app.toast("บันทึกตอนใหม่บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+    }
+  };
+
+  const origToggleEpisodeUncut = app.toggleEpisodeUncut.bind(app);
+  app.toggleEpisodeUncut = async function (seriesId, episodeId) {
+    origToggleEpisodeUncut(seriesId, episodeId);
+    const target = this.state.series.find((s) => s.id === seriesId);
+    const ep = target?.episodes?.find((e) => e.id === episodeId);
+    if (!ep) return;
+    try {
+      const { error } = await sb.from("episodes").update({ is_uncut: ep.isUncut }).eq("id", episodeId);
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const origDeleteEpisode = app.deleteEpisode.bind(app);
+  app.deleteEpisode = async function (seriesId, episodeId) {
+    origDeleteEpisode(seriesId, episodeId);
+    try {
+      const { error } = await sb.from("episodes").delete().eq("id", episodeId);
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // 8. ผูก toggleMemberVip(userId) -> ตาราง member_profiles
+  const origToggleMemberVip = app.toggleMemberVip.bind(app);
+  app.toggleMemberVip = async function (userId) {
+    origToggleMemberVip(userId);
+    const user = this.state.users.find((u) => u.id === userId);
+    if (!user) return;
+    try {
+      const { error } = await sb
+        .from("member_profiles")
+        .update({
+          is_vip: Boolean(user.isVip),
+          vip_expires_at: user.vipExpiresAt ? new Date(Number(user.vipExpiresAt)).toISOString() : null,
+          updated_at: new Date().toISOString()
+        })
+        .eq("user_id", userId);
+      if (error) throw error;
+    } catch (err) {
+      console.error(err);
+      app.toast("อัปเดตสิทธิ์สมาชิกบน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+    }
+  };
+
+  // ตรวจสอบ session แอดมินตอนเปิดหน้า
+  document.addEventListener("DOMContentLoaded", async () => {
+    injectLogoutButton();
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user && (await checkIsAdmin())) {
+      setLoginModalVisible(false);
+      await syncFromSupabase();
+    } else {
+      setLoginModalVisible(true);
+    }
+  });
+})();
+</script>
 </body>
 </html>
