@@ -267,7 +267,7 @@
           if (urlInput && previewImg && urlInput.value.trim()) {
             previewImg.src = urlInput.value.trim();
           }
-        }
+        
 
      if (window.sb) {
   const { error } = await window.sb
@@ -280,8 +280,8 @@
   } else {
     this.toast("ซิงก์รูปปกเรื่องขึ้น Supabase แล้ว", "success");
   }
+  }
 }
-        }
 
         async handleHeroCoverFile(event) {
           const file = event.target.files?.[0];
