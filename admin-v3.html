@@ -1224,5 +1224,139 @@ if (!app || !client) {
   }
 })();
 </script>
+<!-- โมดอลตั้งรหัสผ่านใหม่เมื่อเปิดลิงก์รีเซ็ตจากอีเมล (PASSWORD_RECOVERY) -->
+<div id="sb-admin-recovery-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden" style="display: none;">
+  <div class="bg-luxury-card border border-luxury-gold/40 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-bold gold-pink-text">ตั้งรหัสผ่านแอดมินใหม่</h2>
+      <span class="text-[11px] text-luxury-gold">Password Recovery</span>
+    </div>
+    <p class="text-xs text-gray-300">ยืนยันลิงก์รีเซ็ตเรียบร้อยแล้ว กรุณากรอกรหัสผ่านใหม่สำหรับบัญชีแอดมิน</p>
+    <form id="sb-admin-recovery-form" class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-300 mb-1">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label>
+        <input id="sb-admin-new-password" type="password" required minlength="6" placeholder="รหัสผ่านใหม่"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-luxury-surface border border-white/15 text-sm text-white focus:outline-none focus:border-luxury-pink" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-300 mb-1">ยืนยันรหัสผ่านใหม่อีกครั้ง</label>
+        <input id="sb-admin-confirm-password" type="password" required minlength="6" placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-luxury-surface border border-white/15 text-sm text-white focus:outline-none focus:border-luxury-pink" />
+      </div>
+      <button id="sb-admin-recovery-btn" type="submit"
+        class="w-full py-2.5 rounded-xl gold-pink-gradient text-black font-bold text-sm hover:opacity-95">
+        บันทึกรหัสผ่านใหม่
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  function getSupabaseClient() {
+    if (window.sb) return window.sb;
+    if (typeof sb !== "undefined") return sb;
+    return null;
+  }
+
+  function showToast(msg, type = "info") {
+    if (window.adminApp && typeof window.adminApp.toast === "function") {
+      window.adminApp.toast(msg, type);
+    } else {
+      alert(msg);
+    }
+  }
+
+  function setRecoveryModalVisible(show) {
+    const recoveryModal = document.getElementById("sb-admin-recovery-modal");
+    const loginModal = document.getElementById("sb-admin-login-modal");
+    if (!recoveryModal) return;
+
+    recoveryModal.classList.toggle("hidden", !show);
+    recoveryModal.style.display = show ? "flex" : "none";
+
+    if (show && loginModal) {
+      loginModal.classList.add("hidden");
+      loginModal.style.display = "none";
+    }
+  }
+
+  function bindRecoveryEvents() {
+    const client = getSupabaseClient();
+    if (!client) return;
+
+    const recoveryForm = document.getElementById("sb-admin-recovery-form");
+    const recoveryBtn = document.getElementById("sb-admin-recovery-btn");
+
+    // ดักจับเหตุการณ์ PASSWORD_RECOVERY เมื่อเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมล
+    client.auth.onAuthStateChange((event, session) => {
+      const hashHasRecovery = window.location.hash.includes("type=recovery");
+      if (event === "PASSWORD_RECOVERY" || (hashHasRecovery && session)) {
+        setRecoveryModalVisible(true);
+      }
+    });
+
+    // กรณีลิงก์แนบ type=recovery มาใน hash ตอนเปิดหน้า
+    if (window.location.hash.includes("type=recovery")) {
+      setRecoveryModalVisible(true);
+    }
+
+    recoveryForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const newPassword = document.getElementById("sb-admin-new-password")?.value || "";
+      const confirmPassword = document.getElementById("sb-admin-confirm-password")?.value || "";
+
+      if (newPassword.length < 6) {
+        showToast("รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร", "error");
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showToast("รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน", "error");
+        return;
+      }
+
+      try {
+        if (recoveryBtn) {
+          recoveryBtn.disabled = true;
+          recoveryBtn.textContent = "กำลังบันทึกรหัสผ่าน...";
+        }
+
+        const { error } = await client.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+
+        recoveryForm.reset();
+        setRecoveryModalVisible(false);
+
+        // ล้าง hash ใน URL เพื่อไม่ให้ค้างสถานะ recovery
+        if (window.location.hash) {
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+
+        showToast("เปลี่ยนรหัสผ่านแอดมินสำเร็จแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่", "success");
+
+        const loginModal = document.getElementById("sb-admin-login-modal");
+        if (loginModal) {
+          loginModal.classList.remove("hidden");
+          loginModal.style.display = "flex";
+        }
+      } catch (err) {
+        console.error("updateUser password error:", err);
+        showToast(err?.message || "ไม่สามารถอัปเดตรหัสผ่านได้ ลิงก์อาจหมดอายุ", "error");
+      } finally {
+        if (recoveryBtn) {
+          recoveryBtn.disabled = false;
+          recoveryBtn.textContent = "บันทึกรหัสผ่านใหม่";
+        }
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindRecoveryEvents);
+  } else {
+    bindRecoveryEvents();
+  }
+})();
+</script>
 </body>
 </html>
