@@ -267,8 +267,6 @@
           if (urlInput && previewImg && urlInput.value.trim()) {
             previewImg.src = urlInput.value.trim();
           }
-        
-
      if (window.sb) {
   const { error } = await window.sb
     .from("series")
@@ -282,8 +280,7 @@
   }
   }
 }
-
-        async handleHeroCoverFile(event) {
+       async handleHeroCoverFile(event) {
           const file = event.target.files?.[0];
           if (!file) return;
           const dataUrl = await compressImageFile(file, 1280, 0.82);
