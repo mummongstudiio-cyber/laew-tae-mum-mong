@@ -261,38 +261,38 @@
           this.toast("แนบรูปปกซีรีส์เรียบร้อยแล้ว", "success");
         }
 
-        previewNewSeriesCoverFromUrl() {
-          const urlInput = document.getElementById("adm-new-series-poster");
-          const previewImg = document.getElementById("adm-new-series-poster-preview");
-          if (urlInput && previewImg && urlInput.value.trim()) {
-            previewImg.src = urlInput.value.trim();
-          }
-     if (window.sb) {
-      const { error } = await window.sb
-        .from("series")
-        .update({ poster_url: dataUrl })
-        .eq("id", seriesId);
-      if (error) {
-        console.error("อัปเดตรูปปกบน Supabase ไม่สำเร็จ:", error);
-        this.toast("อัปเดตในเครื่องแล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ", "error");
-      } else {
-        this.toast("ซิงก์รูปปกเรื่องขึ้น Supabase แล้ว", "success");
-      }
+previewNewSeriesCoverFromUrl() {
+  const urlInput = document.getElementById("adm-new-series-poster");
+  const previewImg = document.getElementById("adm-new-series-poster-preview");
+  if (urlInput && previewImg && urlInput.value.trim()) {
+    previewImg.src = urlInput.value.trim();
+  }
+}
+     async updateExistingSeriesCoverFile(seriesId, event) {
+  const file = event.target && event.target.files ? event.target.files[0] : null;
+  if (!file) return;
+  const dataUrl = await compressImageFile(file, 720, 0.82);
+  const target = this.state.series.find((s) => s.id === seriesId);
+  if (!target) return;
+  target.poster = dataUrl;
+  saveState(this.state);
+  this.render();
+  this.toast(`อัปเดตรูปปกเรื่อง "${target.title}" แล้ว`, "success");
+
+  if (window.sb) {
+    const { error } = await window.sb
+      .from("series")
+      .update({ poster_url: dataUrl })
+      .eq("id", seriesId);
+    if (error) {
+      console.error("อัปเดตรูปปกบน Supabase ไม่สำเร็จ:", error);
+      this.toast("อัปเดตในเครื่องแล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ", "error");
+    } else {
+      this.toast("ซิงก์รูปปกเรื่องขึ้น Supabase แล้ว", "success");
     }
   }
-
-  async handleHeroCoverFile(event) {
-    const file = event.target && event.target.files ? event.target.files[0] : null;
-    if (!file) return;
-    const dataUrl = await compressImageFile(file, 1280, 0.82);
-    const urlInput = document.getElementById("adm-set-hero-poster");
-    const previewImg = document.getElementById("adm-hero-poster-preview");
-    if (urlInput) urlInput.value = dataUrl;
-    if (previewImg) previewImg.src = dataUrl;
-    this.toast("โหลดรูปหน้าปกเพจใหม่เรียบร้อย กดบันทึกการตั้งค่าเพื่อใช้งาน", "success");
-  }
-
-        previewHeroPosterFromUrl() {
+}
+       previewHeroPosterFromUrl() {
           const urlInput = document.getElementById("adm-set-hero-poster");
           const previewImg = document.getElementById("adm-hero-poster-preview");
           if (urlInput && previewImg && urlInput.value.trim()) {
