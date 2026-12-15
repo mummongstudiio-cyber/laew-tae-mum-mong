@@ -603,28 +603,15 @@
                 </div>
             </div>
 
-            <!-- Bank / PromptPay Details -->
-            <div class="bg-white rounded-xl p-3.5 text-gray-900 mb-4 flex items-center gap-4">
-                <div class="w-24 h-24 flex-shrink-0 bg-white border-2 border-blue-900 rounded-lg p-1.5 flex items-center justify-center">
-                    <svg viewBox="0 0 100 100" class="w-full h-full fill-gray-900">
-                        <rect x="5" y="5" width="25" height="25" fill="none" stroke="#111827" stroke-width="5"/>
-                        <rect x="12" y="12" width="11" height="11"/>
-                        <rect x="70" y="5" width="25" height="25" fill="none" stroke="#111827" stroke-width="5"/>
-                        <rect x="77" y="12" width="11" height="11"/>
-                        <rect x="5" y="70" width="25" height="25" fill="none" stroke="#111827" stroke-width="5"/>
-                        <rect x="12" y="77" width="11" height="11"/>
-                        <rect x="38" y="38" width="24" height="24" fill="#1E3A8A" rx="4"/>
-                        <text x="50" y="53" font-size="9" fill="white" text-anchor="middle" font-weight="bold">VIP</text>
-                        <rect x="42" y="12" width="14" height="8"/><rect x="12" y="42" width="14" height="8"/>
-                        <rect x="72" y="42" width="16" height="8"/><rect x="42" y="72" width="16" height="16"/>
-                    </svg>
-                </div>
-                <div class="text-xs space-y-1">
-                    <span class="px-2 py-0.5 bg-blue-900 text-white text-[10px] font-bold rounded">พร้อมเพย์ / โอนผ่านธนาคาร</span>
-                    <p id="payment-bank-info" class="font-bold text-gray-900 text-sm">กสิกรไทย: 123-4-56789-0</p>
-                    <p id="payment-account-name" class="text-gray-600">ชื่อบัญชี: ช่องแล้วแต่มุมมอง</p>
-                    <p class="font-bold text-red-600">ยอดโอน: <span class="dynamic-price-display">99</span>.00 บาท</p>
-                </div>
+            <div class="bg-luxury-surface rounded-xl p-4 mb-4 space-y-3 text-sm">
+              <div class="font-bold text-luxury-pink">ช่องทางชำระเงิน</div>
+              <img src="./qr.png" alt="QR พร้อมเพย์" class="w-40 h-40 mx-auto object-contain bg-white rounded-lg p-2" onerror="this.hidden=true;document.getElementById('qr-warning').hidden=false">
+              <p id="qr-warning" hidden class="text-xs text-yellow-300">ไม่พบรูป QR กรุณาโอนผ่านเลขบัญชีหรือพร้อมเพย์แทน</p>
+              <p>ชื่อบัญชี: วรณัน สถาปิตานนท์</p>
+              <p>ธนาคารกสิกรไทย: <strong>084-8-59754-6</strong> <button type="button" onclick="app.copyPayment('0848597546')" class="text-luxury-pink">คัดลอก</button></p>
+              <p>พร้อมเพย์: <strong>098-104-1152</strong> <button type="button" onclick="app.copyPayment('0981041152')" class="text-luxury-pink">คัดลอก</button></p>
+              <p>ยอดโอน: <strong class="text-luxury-gold"><span class="dynamic-price-display">–</span> บาท</strong></p>
+              <p class="text-xs text-gray-300">ตรวจสอบชื่อผู้รับและยอดเงินก่อนโอน แล้วแนบสลิปเพื่อเปิดสิทธิ์อัตโนมัติ</p>
             </div>
 
             <!-- Slip Upload Form -->
@@ -638,17 +625,6 @@
                 <div id="slip-preview-container" class="hidden bg-luxury-surface p-2 rounded-xl border border-white/10 text-center">
                     <img id="slip-preview-img" src="" alt="ตัวอย่างสลิป" class="max-h-36 mx-auto rounded-lg object-contain">
                     <span class="text-[11px] text-green-400 block mt-1"><i class="fa-solid fa-check-circle mr-1"></i>พร้อมส่งตรวจสอบ</span>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-gray-300 mb-1">2. เวลาที่โอน (ตามสลิป)</label>
-                        <input type="text" id="slip-transfer-time" required placeholder="เช่น 12:45 น." class="w-full bg-luxury-surface border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-300 mb-1">3. เลขท้ายบัญชี 4 ตัว</label>
-                        <input type="text" id="slip-last-digits" maxlength="4" required placeholder="เช่น 8899" class="w-full bg-luxury-surface border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
-                    </div>
                 </div>
 
                 <button type="submit" class="w-full py-3 rounded-xl gold-pink-gradient text-black font-bold text-sm shadow-lg hover:opacity-95 transition-opacity flex items-center justify-center gap-2">
@@ -1560,123 +1536,6 @@
         });
       })();
     </script>
-<!-- กล่องแสดง QR โค้ดและเลขบัญชี (นำไปแทรกในหน้าต่างสมัคร VIP ได้ หรือแสดงอัตโนมัติในหน้าเว็บ) -->
-<div id="payment-info-box" class="p-4 rounded-xl border border-pink-400/40 bg-white/5 space-y-3 my-4">
-  <div class="text-sm font-semibold">ช่องทางชำระเงิน</div>
-
-  <div class="flex flex-col sm:flex-row items-center gap-4">
-    <img
-      id="vip-qr-image"
-      src=""
-      alt="QR โค้ดสำหรับโอนเงิน"
-      class="w-36 h-36 object-contain rounded-lg border border-white/20 bg-white p-1"
-    />
-
-    <div class="flex-1 space-y-1.5 text-xs sm:text-sm w-full">
-      <div>ธนาคาร / ช่องทาง: <strong id="vip-bank-name">-</strong></div>
-      <div>ชื่อบัญชี: <strong id="vip-account-name">-</strong></div>
-      <div class="flex items-center justify-between gap-2 bg-black/20 px-3 py-2 rounded-lg">
-        <span>เลขบัญชี / พร้อมเพย์: <strong id="vip-account-number">-</strong></span>
-        <button
-          type="button"
-          onclick="window.app && window.app.copyAccountNumber()"
-          class="px-2.5 py-1 rounded bg-pink-500 text-white text-xs font-medium"
-        >
-          คัดลอก
-        </button>
-      </div>
-      <div class="text-xs opacity-80">ยอดโอน: <strong><span class="dynamic-price-display">99</span> บาท</strong> (หลังโอนแล้วแนบสลิปและรอแอดมินอนุมัติ 30 วัน)</div>
-    </div>
-  </div>
-</div>
-
-<script>
-  (function () {
-    const myPaymentInfo = {
-      qrImageUrl: "./qr.png",
-      bankName: "ธนาคารกสิกรไทย / พร้อมเพย์",
-      accountName: "ชื่อบัญชี วรณัน สถาปิตานนท์",
-      accountNumber: "084-8-59754-6"
-    };
-
-    function renderPaymentInfo() {
-      const imgEl = document.getElementById("vip-qr-image");
-      const bankEl = document.getElementById("vip-bank-name");
-      const nameEl = document.getElementById("vip-account-name");
-      const numEl = document.getElementById("vip-account-number");
-
-      if (imgEl && myPaymentInfo.qrImageUrl) {
-        imgEl.src = myPaymentInfo.qrImageUrl;
-      }
-      if (bankEl) bankEl.textContent = myPaymentInfo.bankName;
-      if (nameEl) nameEl.textContent = myPaymentInfo.accountName;
-      if (numEl) numEl.textContent = myPaymentInfo.accountNumber;
-    }
-
-    function placePaymentBoxInsideVipModal() {
-      const paymentBox = document.getElementById("payment-info-box");
-      if (!paymentBox) return;
-
-      const modal = document.getElementById("vip-modal");
-      if (!modal) return;
-
-      const modalCard = modal.firstElementChild || modal;
-
-      Array.from(modalCard.querySelectorAll("div")).forEach((el) => {
-        if (el === paymentBox || el.contains(paymentBox) || paymentBox.contains(el)) return;
-        const txt = el.textContent || "";
-        const isWhite = (el.className || "").includes("bg-white");
-        if (isWhite && (txt.includes("123-4-56789-0") || txt.includes("พร้อมเพย์ / โอนผ่านธนาคาร"))) {
-          el.style.display = "none";
-        }
-      });
-
-      const slipLabel = Array.from(modalCard.querySelectorAll("label, div, p")).find((el) =>
-        (el.textContent || "").includes("แนบรูปภาพสลิปโอนเงิน")
-      );
-
-      if (slipLabel && slipLabel.parentElement) {
-        if (paymentBox.parentElement !== slipLabel.parentElement) {
-          slipLabel.parentElement.insertBefore(paymentBox, slipLabel);
-        }
-      } else if (!modalCard.contains(paymentBox)) {
-        modalCard.appendChild(paymentBox);
-      }
-
-      paymentBox.style.display = "block";
-      paymentBox.style.position = "static";
-      paymentBox.style.width = "100%";
-      paymentBox.style.margin = "12px 0";
-    }
-
-    window.placePaymentBoxInsideVipModal = placePaymentBoxInsideVipModal;
-
-    document.addEventListener("DOMContentLoaded", () => {
-      renderPaymentInfo();
-      placePaymentBoxInsideVipModal();
-      setTimeout(placePaymentBoxInsideVipModal, 150);
-
-      if (window.app && !window.app.copyAccountNumber) {
-        window.app.copyAccountNumber = function () {
-          const numText =
-            myPaymentInfo.accountNumber ||
-            document.getElementById("vip-account-number")?.textContent?.trim() ||
-            "";
-          if (!numText) return;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(numText).catch(() => {});
-          }
-          if (typeof this.showToast === "function") {
-            this.showToast("คัดลอกเลขบัญชีเรียบร้อยแล้ว: " + numText, "success");
-          } else {
-            alert("คัดลอกเลขบัญชีแล้ว: " + numText);
-          }
-        };
-      }
-    });
-  })();
-</script>
-
     <!-- Mobile & Tablet Sticky Bottom Navigation Bar -->
     <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#121017]/95 backdrop-blur-lg border-t border-white/10 px-2 py-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))]">
         <div class="grid grid-cols-4 gap-1 text-center">
@@ -1782,6 +1641,7 @@
       const catalog = await loadPublicCatalog();
       applyPublicCatalog(catalog);
     } catch (error) {
+      window.invalidatePaymentPrice?.();
       console.error("โหลดแคตตาล็อกจาก Supabase ไม่สำเร็จ:", error);
       const status = document.getElementById("supabase-sync-status");
       if (status) status.textContent = "กำลังแสดงข้อมูลที่แคชไว้ — ซิงก์ Supabase ไม่สำเร็จ";
@@ -1858,8 +1718,10 @@
 (() => {
  const app=window.app; app.remoteStateLoaded=true;
  const $=id=>document.getElementById(id); const notify=(e)=>app.showToast(e.message||String(e),'error');
+ app.copyPayment=async number=>{try{await navigator.clipboard.writeText(number);app.showToast('คัดลอกเรียบร้อย','success');}catch{app.showToast('ไม่สามารถคัดลอกอัตโนมัติ กรุณาพิมพ์เลขด้วยตนเอง','error');}};
  const config={verifyFunction:'verify-slip'}; // เปลี่ยนให้ตรงกับ Edge Function เดิม
  let profile=null, ready=false, busy=false, playing='', validUntil=0, generation=0;
+ window.invalidatePaymentPrice=()=>{ready=false;document.querySelectorAll('.dynamic-price-display').forEach(el=>el.textContent='–');};
  app.getCurrentUser=()=>profile; app.isVip=()=>!!(profile?.isVip && profile.vipExpiresAt>Date.now());
  async function syncProfile(){ const {data:{user},error}=await sb.auth.getUser(); if(error||!user){profile=null;return;} const {data,error:err}=await sb.from('member_profiles').select('*').eq('user_id',user.id).maybeSingle(); if(err){profile=null;throw err;} profile={id:user.id,email:user.email,name:data?.full_name||user.user_metadata?.full_name||'สมาชิก',isVip:data?.is_vip===true,vipExpiresAt:Date.parse(data?.vip_expires_at||'')}; }
  app.submitAuthForm=async e=>{e.preventDefault();try{const email=$('input-auth-email').value.trim(),password=$('input-auth-password').value; const result=app.authMode==='register'?await sb.auth.signUp({email,password,options:{data:{full_name:$('input-auth-name').value.trim()}}}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;await syncProfile();app.closeModal('auth-modal');app.renderAll();app.showToast(profile?'เข้าสู่ระบบสำเร็จ':'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ','success');}catch(e){notify(e)}};
@@ -1867,13 +1729,13 @@
  app.handlePasswordReset=async e=>{e.preventDefault();try{const {error}=await sb.auth.resetPasswordForEmail($('input-reset-email').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;app.showToast('ส่งลิงก์ตั้งรหัสผ่านไปยังอีเมลแล้ว','success');}catch(e){notify(e)}};
  for(const id of ['slip-transfer-time','slip-last-digits']){const el=$(id);if(el){el.required=false;el.parentElement.hidden=true;}} 
  const form=document.querySelector('form[onsubmit*="submitPaymentSlip"]'); if(form){const b=form.querySelector('button[type=submit]');if(b)b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}
- app.submitPaymentSlip=async e=>{e.preventDefault();if(busy)return; if(!profile){app.closeModal('vip-modal');app.openModal('auth-modal');return;}if(!ready){notify(new Error('ยังโหลดราคาจากระบบกลางไม่สำเร็จ'));return;}const file=$('slip-file-input').files[0];if(!file)return;busy=true;const b=e.target.querySelector('button[type=submit]');if(b)b.disabled=true;try{const body=new FormData();body.append('file',file);const {data,error}=await sb.functions.invoke(config.verifyFunction,{body});if(error)throw error;if(data?.success!==true)throw new Error(data?.message||'ตรวจสอบสลิปไม่ผ่าน');await syncProfile();if(!app.isVip())throw new Error('ยังไม่พบสิทธิ์ VIP จากระบบกลาง กรุณาติดต่อแอดมิน');app.closeModal('vip-modal');app.renderAll();app.showToast('เปิดสิทธิ์ VIP สำเร็จ','success');}catch(e){notify(e)}finally{busy=false;if(b)b.disabled=false;}};
+ app.submitPaymentSlip=async e=>{e.preventDefault();if(busy)return; if(!profile){app.closeModal('vip-modal');app.openModal('auth-modal');return;}if(!ready){notify(new Error('ยังโหลดราคาจากระบบกลางไม่สำเร็จ'));return;}const file=$('slip-file-input').files[0];if(!file)return;busy=true;const b=e.target.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='กำลังตรวจสอบสลิป...';}try{const body=new FormData();body.append('file',file);const {data,error}=await sb.functions.invoke(config.verifyFunction,{body});if(error){let details;try{details=await error.context?.json();}catch{}throw new Error(details?.message||error.message||'ตรวจสอบสลิปไม่สำเร็จ');}if(data?.success!==true)throw new Error(data?.message||'ตรวจสอบสลิปไม่ผ่าน');await syncProfile();if(!app.isVip())throw new Error('ยังไม่พบสิทธิ์ VIP จากระบบกลาง กรุณาติดต่อแอดมิน');e.target.reset();app.slipDataUrl='';$('slip-preview-container').classList.add('hidden');app.closeModal('vip-modal');app.renderAll();app.showToast('เปิดสิทธิ์ VIP สำเร็จ','success');}catch(e){notify(e)}finally{busy=false;if(b){b.disabled=false;b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}}};
  const originalRender=app.renderWatchView.bind(app);const originalComments=app.renderComments.bind(app);
  async function comments(){const id=app.activeEpisodeId;if(!app.isVip()||!id)return;const {data,error}=await sb.from('episode_comments').select('*').eq('episode_id',id).order('created_at',{ascending:false});if(error||id!==app.activeEpisodeId||!app.isVip())return;app.state.comments[id]=data.map(c=>({id:c.id,userName:c.display_name,text:c.body,createdAt:Date.parse(c.created_at),isVip:true}));originalComments();document.querySelectorAll('[onclick^="app.likeComment"]').forEach(x=>x.remove());}
  app.renderComments=()=>{app.state.comments={};originalComments();const f=document.querySelector('form[onsubmit*="postComment"]');if(f)f.hidden=!app.isVip();if(app.isVip())comments();};
  app.postComment=async e=>{e.preventDefault();try{await syncProfile();if(!app.isVip())throw new Error('เฉพาะสมาชิก VIP');const t=$('comment-textarea');const body=t.value.trim();if(!body||body.length>2000)return;const {error}=await sb.from('episode_comments').insert({episode_id:app.activeEpisodeId,user_id:profile.id,display_name:profile.name,body});if(error)throw error;t.value='';await comments();}catch(e){notify(e)}};
  app.renderWatchView=function(){originalRender();const id=app.activeEpisodeId,v=$('series-video-player'),src=$('series-video-source');const token=++generation;if(!app.isVip()||!id){playing='';v.pause();v.removeAttribute('src');src.removeAttribute('src');v.load();return;}if(playing===id&&validUntil>Date.now())return;playing='';v.pause();v.removeAttribute('src');src.removeAttribute('src');v.load();(async()=>{try{await syncProfile();if(!app.isVip())return;const {data,error}=await sb.rpc('vip_video_path',{episode_key:String(id)});if(error)throw error;if(!data)throw new Error('คลิปยังไม่พร้อม');const signed=await sb.storage.from('vip-videos').createSignedUrl(data,120);if(signed.error)throw signed.error;if(token!==generation||!app.isVip()||app.activeView!=='watch')return;v.src=signed.data.signedUrl;v.load();playing=id;validUntil=Date.now()+110000;}catch(e){notify(e)}})();};
- const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=true;oldApply(c);const st=app.state.settings;const footer=document.querySelector('footer');let links=$('support-links');if(!links){links=document.createElement('div');links.id='support-links';links.className='flex justify-center gap-5 p-4';footer.append(links);}links.replaceChildren();for(const [label,url] of [['LINE Official',st.lineUrl],['Facebook',st.facebookUrl]]){if(!url)continue;try{const u=new URL(url);if(u.protocol!=='https:')continue;const a=document.createElement('a');a.href=u.href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';links.append(a);}catch{}}if(st.announcementImage&&!sessionStorage.getItem('announcement:'+st.announcementImage)){const d=document.createElement('dialog');d.className='bg-[#26112b] text-white rounded-xl p-4 max-w-[90vw]';const img=document.createElement('img');img.src=st.announcementImage;img.className='max-h-[70vh] object-contain';const b=document.createElement('button');b.textContent='ปิดประกาศ';b.onclick=()=>{sessionStorage.setItem('announcement:'+st.announcementImage,'1');d.close();d.remove()};d.append(img,b);document.body.append(d);d.showModal();}};
+ const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);const st=app.state.settings;const footer=document.querySelector('footer');let links=$('support-links');if(!links){links=document.createElement('div');links.id='support-links';links.className='flex justify-center gap-5 p-4';footer.append(links);}links.replaceChildren();for(const [label,url] of [['LINE Official',st.lineUrl],['Facebook',st.facebookUrl]]){if(!url)continue;try{const u=new URL(url);if(u.protocol!=='https:')continue;const a=document.createElement('a');a.href=u.href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';links.append(a);}catch{}}if(st.announcementImage&&!sessionStorage.getItem('announcement:'+st.announcementImage)){const d=document.createElement('dialog');d.className='bg-[#26112b] text-white rounded-xl p-4 max-w-[90vw]';const img=document.createElement('img');img.src=st.announcementImage;img.className='max-h-[70vh] object-contain';const b=document.createElement('button');b.textContent='ปิดประกาศ';b.onclick=()=>{sessionStorage.setItem('announcement:'+st.announcementImage,'1');d.close();d.remove()};d.append(img,b);document.body.append(d);d.showModal();}};
  sb.auth.onAuthStateChange((event)=>{setTimeout(async()=>{try{await syncProfile();app.renderAll();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
  setInterval(async()=>{try{const was=app.isVip();await syncProfile();if(was&&!app.isVip()||app.activeView==='watch'&&!app.isVip())app.renderAll();}catch{profile=null;app.renderAll();}},15000);setInterval(refreshPublicCatalog,60000);
 })();
