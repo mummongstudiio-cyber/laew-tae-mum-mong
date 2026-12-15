@@ -441,14 +441,14 @@ previewNewSeriesCoverFromUrl() {
             return;
           }
 
-          target.episodes.push({
-            id: "ep_" + Date.now(),
-            num: (target.episodes?.length || 0) + 1,
-            title,
-            desc,
-            videoUrl,
-            isUncut
-          });
+target.episodes.push({
+  id: crypto.randomUUID(),
+  num: (target.episodes?.length || 0) + 1,
+  title,
+  desc,
+  videoUrl,
+  isUncut
+});
           saveState(this.state);
           this.render();
           this.toast(isUncut ? "เพิ่มคลิป UNCUT เรียบร้อยแล้ว" : "เพิ่มตอนใหม่เรียบร้อยแล้ว", "success");
