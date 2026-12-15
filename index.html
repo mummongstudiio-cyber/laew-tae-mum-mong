@@ -1761,7 +1761,31 @@
    }catch(e){if(token===generation)notify(e)}})();
  };
 
- const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);const st=app.state.settings;const footer=document.querySelector('footer');let links=$('support-links');if(!links){links=document.createElement('div');links.id='support-links';links.className='flex justify-center gap-5 p-4';footer.append(links);}links.replaceChildren();for(const [label,url] of [['LINE Official',st.lineUrl],['Facebook',st.facebookUrl]]){if(!url)continue;try{const u=new URL(url);if(u.protocol!=='https:')continue;const a=document.createElement('a');a.href=u.href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';links.append(a);}catch{}}if(st.announcementImage&&!sessionStorage.getItem('announcement:'+st.announcementImage)){const d=document.createElement('dialog');d.className='bg-[#26112b] text-white rounded-xl p-4 max-w-[90vw]';const img=document.createElement('img');img.src=st.announcementImage;img.className='max-h-[70vh] object-contain';const b=document.createElement('button');b.textContent='ปิดประกาศ';b.onclick=()=>{sessionStorage.setItem('announcement:'+st.announcementImage,'1');d.close();d.remove()};d.append(img,b);document.body.append(d);d.showModal();}};
+ let announcementDialog=null, announcementKey='';
+ const dismissed=new Set();
+ function closeAnnouncement(){if(announcementDialog){dismissed.add(announcementKey);try{sessionStorage.setItem(announcementKey,'1');}catch{} announcementDialog.close();announcementDialog.remove();announcementDialog=null;}}
+ function safeLink(value,hosts,fallback){try{const u=new URL(value);if(u.protocol==='https:'&&hosts.includes(u.hostname))return u.href;}catch{}return fallback;}
+ function updateSupport(st){
+ const footer=document.querySelector('footer');let links=$('support-links');if(!links){links=document.createElement('section');links.id='support-links';links.className='max-w-7xl mx-auto px-4 mt-6 pt-5 border-t border-white/10 text-center';footer.append(links);}
+ links.replaceChildren();const heading=document.createElement('h2');heading.className='text-sm font-bold text-luxury-pink mb-3';heading.textContent='ติดต่อสอบถาม / แจ้งปัญหาการรับชม';links.append(heading);
+ const row=document.createElement('div');row.className='flex flex-wrap justify-center gap-3';links.append(row);
+ for(const [label,url,style] of [['LINE Official • @514drdvr',safeLink(st.lineUrl,['lin.ee','line.me'],'https://lin.ee/sT41M47'),'bg-[#06C755]'],['Facebook • แล้วแต่มุมมอง',safeLink(st.facebookUrl,['facebook.com','www.facebook.com','m.facebook.com'],'https://www.facebook.com/share/1Jr6obR2g3/?mibextid=wwXIfr'),'bg-[#1877F2]']]){const a=document.createElement('a');a.href=url;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';a.className=style+' text-white rounded-xl px-4 py-3 text-sm font-semibold';row.append(a);}
+ }
+ function showAnnouncement(st){
+ const url=st.announcementImage;let valid=false;try{valid=new URL(url).protocol==='https:';}catch{}
+ const key='announcement:'+url;
+ if(announcementDialog&&(st.announcementEnabled===false||!valid||key!==announcementKey)){announcementDialog.close();announcementDialog.remove();announcementDialog=null;}
+ if(!valid||st.announcementEnabled===false||announcementDialog||app.activeView!=='home'||dismissed.has(key))return;
+ try{if(sessionStorage.getItem(key))return;}catch{}
+ const d=document.createElement('dialog');d.className='fixed inset-0 m-auto bg-[#26112b] text-white rounded-2xl p-3 w-max max-w-[94vw] max-h-[90dvh] overflow-auto border border-luxury-pink/40 backdrop:bg-black/80';d.setAttribute('aria-label','ป้ายประกาศ');
+ const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','ปิดประกาศ');x.className='block ml-auto rounded-full bg-white/15 w-9 h-9 text-2xl mb-2';x.onclick=closeAnnouncement;
+ const img=document.createElement('img');img.alt='ป้ายประกาศจากแอดมิน';img.className='max-w-full max-h-[65vh] object-contain mx-auto rounded-lg';img.src=url;
+ const b=document.createElement('button');b.textContent='ปิดประกาศ';b.className='gold-pink-gradient text-black font-bold rounded-xl px-5 py-2 mt-3 w-full';b.onclick=closeAnnouncement;
+ d.addEventListener('cancel',e=>{e.preventDefault();closeAnnouncement();});img.onerror=()=>{if(announcementDialog===d){d.close();d.remove();announcementDialog=null;}};d.append(x,img,b);document.body.append(d);announcementDialog=d;announcementKey=key;d.showModal();
+ }
+ updateSupport(app.state.settings);
+ const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);updateSupport(app.state.settings);showAnnouncement(app.state.settings);};
+
  sb.auth.onAuthStateChange((event)=>{setTimeout(async()=>{try{await syncProfile();app.renderAll();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
  setInterval(async()=>{try{const was=app.isVip();await syncProfile();if(was&&!app.isVip()||app.activeView==='watch'&&!app.isVip())app.renderAll();}catch{profile=null;app.renderAll();}},15000);setInterval(refreshPublicCatalog,60000);
 })();
