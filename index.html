@@ -138,7 +138,7 @@
     <!-- Top Announcement Bar (Editable via Admin) -->
     <div id="top-announcement-bar" class="bg-gradient-to-r from-luxury-surface via-[#241B29] to-luxury-surface border-b border-luxury-pink/20 py-1.5 px-4 text-center text-xs text-luxury-pink">
         <i class="fa-solid fa-sparkles text-luxury-gold mr-1.5"></i>
-        <span id="site-announcement-text">ยินดีต้อนรับสู่ช่อง "แล้วแต่มุมมอง" — สมัครสมาชิก VIP เพียง 99฿/เดือน รับชมซีรีส์ครบทุกตอน พร้อมฉาก UNCUT สุดพิเศษ!</span>
+        <span id="site-announcement-text">รับชมตอนล่วงหน้าได้ก่อนใคร พร้อมฉาก UNCUT ที่ไม่ได้ลงหน้าเพจ</span>
     </div>
 
     <!-- Navigation Bar -->
@@ -767,7 +767,7 @@
             promoNote: "ราคาพิเศษช่วงเปิดตัว",
             bankInfo: "ธนาคารกสิกรไทย / พร้อมเพย์: 084-8-59754-6",
             accountName: "วรณัน สถาปิตานนท์",
-            announcement: 'ยินดีต้อนรับสู่ช่อง "แล้วแต่มุมมอง" — สมัครสมาชิก VIP เพียง 99฿/เดือน รับชมซีรีส์ครบทุกตอน พร้อมฉาก UNCUT สุดพิเศษ!',
+            announcement: 'รับชมตอนล่วงหน้าได้ก่อนใคร พร้อมฉาก UNCUT ที่ไม่ได้ลงหน้าเพจ',
             heroTitle: "แล้วแต่มุมมอง: ปมรักใต้เงาจันทร์",
             heroSubtitle: "เรื่องราวความรักและความลับที่ซ่อนอยู่เบื้องหลังสายตาของคนสองคน เมื่อความจริงขึ้นอยู่กับมุมมองของแต่ละฝ่าย รับชมครบทุกตอนพร้อมฉาก UNCUT เฉพาะสมาชิกช่องแล้วแต่มุมมองเท่านั้น",
             heroPoster: "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=1920&q=80"
@@ -1192,9 +1192,9 @@
               const navTitle = document.getElementById("nav-site-title");
               if (navTitle) navTitle.textContent = st.siteName;
             }
-            if (st.announcement) {
+            {
               const annEl = document.getElementById("site-announcement-text");
-              if (annEl) annEl.textContent = st.announcement;
+              if (annEl) annEl.textContent = "รับชมตอนล่วงหน้าได้ก่อนใคร พร้อมฉาก UNCUT ที่ไม่ได้ลงหน้าเพจ";
             }
             if (st.heroTitle) {
               const ht = document.getElementById("hero-title");
@@ -1562,7 +1562,7 @@
     </script>
 <!-- กล่องแสดง QR โค้ดและเลขบัญชี (นำไปแทรกในหน้าต่างสมัคร VIP ได้ หรือแสดงอัตโนมัติในหน้าเว็บ) -->
 <div id="payment-info-box" class="p-4 rounded-xl border border-pink-400/40 bg-white/5 space-y-3 my-4">
-  <div class="text-sm font-semibold">ช่องทางชำระเงินแพ็กเกจ VIP 99฿ / 30 วัน</div>
+  <div class="text-sm font-semibold">ช่องทางชำระเงิน</div>
 
   <div class="flex flex-col sm:flex-row items-center gap-4">
     <img
