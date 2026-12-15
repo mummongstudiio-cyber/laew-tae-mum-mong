@@ -774,37 +774,11 @@
           }
         };
 
-        function loadState() {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultState));
-              return structuredClone(defaultState);
-            }
-            const parsed = JSON.parse(raw);
-            const mergedCategories = Array.isArray(parsed.categories) && parsed.categories.length
-              ? parsed.categories
-              : [...DEFAULT_CATEGORIES];
-            return {
-              ...structuredClone(defaultState),
-              ...parsed,
-              categories: mergedCategories,
-              settings: { ...structuredClone(defaultState.settings), ...(parsed.settings || {}) }
-            };
-          } catch (e) {
-            return structuredClone(defaultState);
-          }
-        }
-
-        function saveState(state) {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          } catch (e) {}
-        }
-
+        function loadState() { return {...structuredClone(defaultState), currentUser:null, users:[], slips:[], series:[], comments:{}}; }
+        function saveState() {}
         function isVipActive(user) {
           if (!user || !user.isVip) return false;
-          if (!user.vipExpiresAt) return true;
+          if (!user.vipExpiresAt) return false;
           return Date.now() < Number(user.vipExpiresAt);
         }
 
@@ -1251,7 +1225,7 @@
             const heroPromoPill = document.getElementById("hero-promo-pill");
             if (heroBtnText) {
               heroBtnText.textContent = hasPromo
-                ? `สมัครสมาชิกรายเดือน ${price}฿ (ปกติ ${regularPrice}฿)`
+                ? `สมัครสมาชิกรายเดือน ${price}฿`
                 : `สมัครสมาชิกรายเดือน ${price}฿`;
             }
             if (heroPromoPill) {
@@ -1268,7 +1242,7 @@
             if (promoBanner) promoBanner.classList.toggle("hidden", !hasPromo);
             if (promoTitleEl && hasPromo) promoTitleEl.textContent = st.promoTitle || "โปรโมชั่นราคาพิเศษ";
             if (promoNoteEl && hasPromo) promoNoteEl.textContent = st.promoNote || "";
-            if (regWrap) regWrap.classList.toggle("hidden", !hasPromo);
+            if (regWrap) regWrap.classList.add("hidden");
             if (regPriceEl) regPriceEl.textContent = regularPrice;
 
             const u = this.getCurrentUser();
@@ -1739,7 +1713,7 @@
       sb.from('site_settings').select('*').eq('id', 'main').maybeSingle(),
       sb.from('categories').select('*').order('sort_order', { ascending: true }),
       sb.from('series').select('*').order('created_at', { ascending: false }),
-      sb.from('episodes').select('*').order('ep_number', { ascending: true })
+      sb.from('episodes').select('id,series_id,ep_number,title,description,is_uncut').order('ep_number', { ascending: true })
     ]);
 
     if (settingsRes.error) throw settingsRes.error;
@@ -1773,7 +1747,7 @@
         num: ep.ep_number ?? episodesBySeries[sid].length + 1,
         title: ep.title || "",
         desc: ep.description || "",
-        videoUrl: ep.video_url || "",
+        videoUrl: "",
         isUncut: Boolean(ep.is_uncut)
       });
     });
@@ -1789,7 +1763,7 @@
 
     // Store a cache for faster first paint on this device; it is never the authority.
     app.remoteStateLoaded = true;
-    try { localStorage.setItem("laew_tae_mum_mong_test_db_v2", JSON.stringify(app.state)); } catch (_) {}
+    
     if (!app.state.series.some((s) => s.id === app.activeSeriesId)) {
       app.activeSeriesId = app.state.series[0]?.id || null;
       app.activeEpisodeId = app.state.series[0]?.episodes?.[0]?.id || null;
@@ -1880,5 +1854,28 @@
     bootSharedCatalog();
   }
 </script>
-</body>
+<script>
+(() => {
+ const app=window.app; app.remoteStateLoaded=true;
+ const $=id=>document.getElementById(id); const notify=(e)=>app.showToast(e.message||String(e),'error');
+ const config={verifyFunction:'verify-slip'}; // เปลี่ยนให้ตรงกับ Edge Function เดิม
+ let profile=null, ready=false, busy=false, playing='', validUntil=0, generation=0;
+ app.getCurrentUser=()=>profile; app.isVip=()=>!!(profile?.isVip && profile.vipExpiresAt>Date.now());
+ async function syncProfile(){ const {data:{user},error}=await sb.auth.getUser(); if(error||!user){profile=null;return;} const {data,error:err}=await sb.from('member_profiles').select('*').eq('user_id',user.id).maybeSingle(); if(err){profile=null;throw err;} profile={id:user.id,email:user.email,name:data?.full_name||user.user_metadata?.full_name||'สมาชิก',isVip:data?.is_vip===true,vipExpiresAt:Date.parse(data?.vip_expires_at||'')}; }
+ app.submitAuthForm=async e=>{e.preventDefault();try{const email=$('input-auth-email').value.trim(),password=$('input-auth-password').value; const result=app.authMode==='register'?await sb.auth.signUp({email,password,options:{data:{full_name:$('input-auth-name').value.trim()}}}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;await syncProfile();app.closeModal('auth-modal');app.renderAll();app.showToast(profile?'เข้าสู่ระบบสำเร็จ':'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ','success');}catch(e){notify(e)}};
+ app.logoutUser=async()=>{await sb.auth.signOut();profile=null;app.closeModal('auth-modal');app.navigate('home');app.renderAll();};
+ app.handlePasswordReset=async e=>{e.preventDefault();try{const {error}=await sb.auth.resetPasswordForEmail($('input-reset-email').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;app.showToast('ส่งลิงก์ตั้งรหัสผ่านไปยังอีเมลแล้ว','success');}catch(e){notify(e)}};
+ for(const id of ['slip-transfer-time','slip-last-digits']){const el=$(id);if(el){el.required=false;el.parentElement.hidden=true;}} 
+ const form=document.querySelector('form[onsubmit*="submitPaymentSlip"]'); if(form){const b=form.querySelector('button[type=submit]');if(b)b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}
+ app.submitPaymentSlip=async e=>{e.preventDefault();if(busy)return; if(!profile){app.closeModal('vip-modal');app.openModal('auth-modal');return;}if(!ready){notify(new Error('ยังโหลดราคาจากระบบกลางไม่สำเร็จ'));return;}const file=$('slip-file-input').files[0];if(!file)return;busy=true;const b=e.target.querySelector('button[type=submit]');if(b)b.disabled=true;try{const body=new FormData();body.append('file',file);const {data,error}=await sb.functions.invoke(config.verifyFunction,{body});if(error)throw error;if(data?.success!==true)throw new Error(data?.message||'ตรวจสอบสลิปไม่ผ่าน');await syncProfile();if(!app.isVip())throw new Error('ยังไม่พบสิทธิ์ VIP จากระบบกลาง กรุณาติดต่อแอดมิน');app.closeModal('vip-modal');app.renderAll();app.showToast('เปิดสิทธิ์ VIP สำเร็จ','success');}catch(e){notify(e)}finally{busy=false;if(b)b.disabled=false;}};
+ const originalRender=app.renderWatchView.bind(app);const originalComments=app.renderComments.bind(app);
+ async function comments(){const id=app.activeEpisodeId;if(!app.isVip()||!id)return;const {data,error}=await sb.from('episode_comments').select('*').eq('episode_id',id).order('created_at',{ascending:false});if(error||id!==app.activeEpisodeId||!app.isVip())return;app.state.comments[id]=data.map(c=>({id:c.id,userName:c.display_name,text:c.body,createdAt:Date.parse(c.created_at),isVip:true}));originalComments();document.querySelectorAll('[onclick^="app.likeComment"]').forEach(x=>x.remove());}
+ app.renderComments=()=>{app.state.comments={};originalComments();const f=document.querySelector('form[onsubmit*="postComment"]');if(f)f.hidden=!app.isVip();if(app.isVip())comments();};
+ app.postComment=async e=>{e.preventDefault();try{await syncProfile();if(!app.isVip())throw new Error('เฉพาะสมาชิก VIP');const t=$('comment-textarea');const body=t.value.trim();if(!body||body.length>2000)return;const {error}=await sb.from('episode_comments').insert({episode_id:app.activeEpisodeId,user_id:profile.id,display_name:profile.name,body});if(error)throw error;t.value='';await comments();}catch(e){notify(e)}};
+ app.renderWatchView=function(){originalRender();const id=app.activeEpisodeId,v=$('series-video-player'),src=$('series-video-source');const token=++generation;if(!app.isVip()||!id){playing='';v.pause();v.removeAttribute('src');src.removeAttribute('src');v.load();return;}if(playing===id&&validUntil>Date.now())return;playing='';v.pause();v.removeAttribute('src');src.removeAttribute('src');v.load();(async()=>{try{await syncProfile();if(!app.isVip())return;const {data,error}=await sb.rpc('vip_video_path',{episode_key:String(id)});if(error)throw error;if(!data)throw new Error('คลิปยังไม่พร้อม');const signed=await sb.storage.from('vip-videos').createSignedUrl(data,120);if(signed.error)throw signed.error;if(token!==generation||!app.isVip()||app.activeView!=='watch')return;v.src=signed.data.signedUrl;v.load();playing=id;validUntil=Date.now()+110000;}catch(e){notify(e)}})();};
+ const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=true;oldApply(c);const st=app.state.settings;const footer=document.querySelector('footer');let links=$('support-links');if(!links){links=document.createElement('div');links.id='support-links';links.className='flex justify-center gap-5 p-4';footer.append(links);}links.replaceChildren();for(const [label,url] of [['LINE Official',st.lineUrl],['Facebook',st.facebookUrl]]){if(!url)continue;try{const u=new URL(url);if(u.protocol!=='https:')continue;const a=document.createElement('a');a.href=u.href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';links.append(a);}catch{}}if(st.announcementImage&&!sessionStorage.getItem('announcement:'+st.announcementImage)){const d=document.createElement('dialog');d.className='bg-[#26112b] text-white rounded-xl p-4 max-w-[90vw]';const img=document.createElement('img');img.src=st.announcementImage;img.className='max-h-[70vh] object-contain';const b=document.createElement('button');b.textContent='ปิดประกาศ';b.onclick=()=>{sessionStorage.setItem('announcement:'+st.announcementImage,'1');d.close();d.remove()};d.append(img,b);document.body.append(d);d.showModal();}};
+ sb.auth.onAuthStateChange((event)=>{setTimeout(async()=>{try{await syncProfile();app.renderAll();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
+ setInterval(async()=>{try{const was=app.isVip();await syncProfile();if(was&&!app.isVip()||app.activeView==='watch'&&!app.isVip())app.renderAll();}catch{profile=null;app.renderAll();}},15000);setInterval(refreshPublicCatalog,60000);
+})();
+</script></body>
 </html>
