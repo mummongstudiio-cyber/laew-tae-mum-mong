@@ -676,7 +676,7 @@ target.episodes.push({
                   <select id="adm-ep-series-select" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white">${seriesOpts || '<option value="">ยังไม่มีซีรีส์</option>'}</select>
                   <input id="adm-ep-title-input" type="text" placeholder="ชื่อตอน เช่น ตอนที่ 3 (UNCUT)" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
                   <input id="adm-ep-desc-input" type="text" placeholder="คำอธิบายตอน" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
-                  <input id="adm-ep-url-input" type="text" value="" placeholder="วางลิงก์ Google Drive" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  <input id="adm-ep-url-input" type="text" value="" placeholder="Bunny Video ID / Embed URL หรือ Google Drive" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
                   <label class="flex items-center gap-2 text-xs text-luxury-pink font-semibold">
                     <input id="adm-ep-uncut-check" type="checkbox" /> แยกคลิปนี้ไปอยู่โซนฉากอันคัท (UNCUT)
                   </label>
@@ -1186,9 +1186,16 @@ if (!app || !client) {
     app.createEpisode = () => writeContent(async()=>{
       const seriesId=val('adm-ep-series-select'),title=val('adm-ep-title-input'),desc=val('adm-ep-desc-input');
       if(!seriesId||!title)throw new Error('กรุณาเลือกเรื่องและกรอกชื่อตอน');
-      const u=new URL(val('adm-ep-url-input'));const match=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);const fileId=match?.[1]||u.searchParams.get('id');
-      if(u.protocol!=='https:'||u.hostname!=='drive.google.com'||!fileId||!/^[A-Za-z0-9_-]+$/.test(fileId))throw new Error('กรุณาใช้ลิงก์ไฟล์ Google Drive');
-      const videoUrl='https://drive.google.com/file/d/'+fileId+'/preview';
+      const raw=val('adm-ep-url-input');
+      const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let videoUrl;
+      if(uuid.test(raw)) videoUrl='https://iframe.mediadelivery.net/embed/843150/'+raw;
+      else {
+        let u;try{u=new URL(raw);}catch{throw new Error('กรุณาใส่ Bunny Video ID หรือ URL ที่ถูกต้อง');}
+        const parts=u.pathname.split('/').filter(Boolean);
+        if(u.protocol==='https:'&&u.hostname==='iframe.mediadelivery.net'&&parts.length===3&&parts[0]==='embed'&&parts[1]==='843150'&&uuid.test(parts[2])) videoUrl='https://iframe.mediadelivery.net/embed/843150/'+parts[2];
+        else {const match=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);const fileId=match?.[1]||u.searchParams.get('id');if(u.protocol!=='https:'||u.hostname!=='drive.google.com'||!fileId||!/^[A-Za-z0-9_-]+$/.test(fileId))throw new Error('กรุณาใช้ Bunny Video ID, Embed URL หรือ Google Drive');videoUrl='https://drive.google.com/file/d/'+fileId+'/preview';}
+      }
       const eps=app.state.series.find(s=>s.id===seriesId)?.episodes||[];const num=Math.max(0,...eps.map(e=>Number(e.num)||0))+1;
       const {error}=await client.from('episodes').insert({id:crypto.randomUUID(),series_id:seriesId,ep_number:num,title,description:desc,video_url:videoUrl,is_uncut:!!document.getElementById('adm-ep-uncut-check')?.checked});if(error)throw error;
     });
