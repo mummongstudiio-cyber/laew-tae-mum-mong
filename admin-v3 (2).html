@@ -286,7 +286,7 @@ previewNewSeriesCoverFromUrl() {
     const publicUrl = window.uploadAdminImage
       ? await window.uploadAdminImage(dataUrl, `series/${seriesId}-${Date.now()}.jpg`)
       : dataUrl;
-    const { error } = await window.sb.from("series").update({ poster_url: publicUrl }).eq("id", seriesId);
+    const { error } = await window.sb.from("series").update({ poster_url: publicUrl }).eq("id", seriesId).select("id").single();
     if (error) throw error;
     target.poster = publicUrl;
     saveState(this.state);
@@ -514,7 +514,6 @@ target.episodes.push({
         }
 
         render() {
-          this.state = loadState();
           const pendingCount = this.state.slips.filter((s) => s.status === "pending").length;
           const badge = document.getElementById("pending-slips-count");
           if (badge) badge.textContent = pendingCount;
@@ -641,7 +640,7 @@ target.episodes.push({
                           </label>
                         </div>
                       </div>
-                      <button type="button" onclick="adminApp.deleteSeries('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-red-600/75 hover:bg-red-500 text-white text-xs">ลบเรื่อง</button>
+                      <button type="button" onclick="adminApp.editSeries('${s.id}')" class="px-3 py-1.5 text-xs text-luxury-pink">แก้ไขชื่อเรื่อง</button><button type="button" onclick="adminApp.deleteSeries('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-red-600/75 hover:bg-red-500 text-white text-xs">ลบเรื่อง</button>
                     </div>
                     <div class="space-y-1.5">${epsHtml || '<div class="text-xs text-gray-500">ยังไม่มีตอนในเรื่องนี้</div>'}</div>
                   </div>`;
@@ -677,7 +676,7 @@ target.episodes.push({
                   <select id="adm-ep-series-select" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white">${seriesOpts || '<option value="">ยังไม่มีซีรีส์</option>'}</select>
                   <input id="adm-ep-title-input" type="text" placeholder="ชื่อตอน เช่น ตอนที่ 3 (UNCUT)" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
                   <input id="adm-ep-desc-input" type="text" placeholder="คำอธิบายตอน" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
-                  <input id="vip-video-file" type="file" accept="video/mp4" class="block w-full mb-2"><input id="adm-ep-url-input" type="text" value="" readonly placeholder="ลิงก์วิดีโอ (.mp4)" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  <input id="adm-ep-url-input" type="text" value="" placeholder="วางลิงก์ Google Drive" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
                   <label class="flex items-center gap-2 text-xs text-luxury-pink font-semibold">
                     <input id="adm-ep-uncut-check" type="checkbox" /> แยกคลิปนี้ไปอยู่โซนฉากอันคัท (UNCUT)
                   </label>
@@ -839,7 +838,7 @@ target.episodes.push({
     const cleanPath = String(objectPath || `uploads/${Date.now()}.${ext}`).replace(/\.jpg$/i, `.${ext}`);
     const { error } = await sb.storage.from("site-media").upload(cleanPath, blob, {
       contentType: blob.type || "image/jpeg",
-      upsert: true,
+      upsert: false,
       cacheControl: "3600"
     });
     if (error) throw error;
@@ -950,7 +949,7 @@ function persistAdminState(state) {
     localStorage.setItem("laew_tae_mum_mong_test_db_v2", JSON.stringify(state));
   } catch (error) {
     console.error("บันทึกแคชแอดมินไม่สำเร็จ:", error);
-    throw new Error("บันทึกข้อมูลในเบราว์เซอร์ไม่สำเร็จ: " + (error?.message || "พื้นที่จัดเก็บอาจเต็ม"));
+    // Cache failure must not block database writes.
   }
 }
 
@@ -993,7 +992,7 @@ if (!app || !client) {
           client.from("site_settings").select("*").eq("id", "main").maybeSingle(),
           client.from("categories").select("*").order("sort_order", { ascending: true }),
           client.from("series").select("*").order("created_at", { ascending: false }),
-          client.from("episodes").select("id,series_id,ep_number,title,description,is_uncut").order("ep_number", { ascending: true }),
+          client.from("episodes").select("id,series_id,ep_number,title,description,is_uncut,video_url").order("ep_number", { ascending: true }),
           client.from("payment_slips").select("*").order("created_at", { ascending: false }),
           client.from("member_profiles").select("*")
         ]);
@@ -1168,81 +1167,31 @@ if (!app || !client) {
       }
     };
 
-    const origCreateSeries = app.createSeries.bind(app);
-    app.createSeries = async function () {
-      const title = (document.getElementById("adm-new-series-title")?.value || "").trim();
-      const category = document.getElementById("adm-new-series-cat")?.value || "";
-      const isUncut = Boolean(document.getElementById("adm-new-series-uncut")?.checked);
-      const poster = (document.getElementById("adm-new-series-poster")?.value || "").trim();
-      const description = (document.getElementById("adm-new-series-desc")?.value || "").trim();
-
-      origCreateSeries();
-      if (!title) return;
-
-      const latest = this.state.series[0];
-      try {
-        const posterUrl = String(poster).startsWith("data:image/")
-          ? await window.uploadAdminImage(poster, `series/${latest?.id || Date.now()}.jpg`)
-          : poster;
-        if (latest) latest.poster = posterUrl;
-        persistAdminState(this.state);
-        const { error } = await client.from("series").upsert({
-          id: latest?.id,
-          title,
-          category,
-          is_uncut: isUncut,
-          poster_url: posterUrl,
-          description
-        });
-        if (error) throw error;
-      } catch (err) {
-        console.error(err);
-        app.toast("บันทึกซีรีส์บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
-      }
-    };
-
-    const origDeleteSeries = app.deleteSeries.bind(app);
-    app.deleteSeries = async function (seriesId) {
-      origDeleteSeries(seriesId);
-      try {
-        const { error } = await client.from("series").delete().eq("id", seriesId);
-        if (error) throw error;
-      } catch (err) {
-        console.error("ลบซีรีส์บน Supabase ไม่สำเร็จ:", err);
-        app.toast("ลบซีรีส์บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
-      }
-    };
-
-    const origCreateEpisode = app.createEpisode.bind(app);
-    app.createEpisode = async function () {
-      const seriesId = document.getElementById("adm-ep-series-select")?.value || "";
-      const title = (document.getElementById("adm-ep-title-input")?.value || "").trim();
-      const desc = (document.getElementById("adm-ep-desc-input")?.value || "").trim();
-      if(!seriesId||!title)return; const file=document.getElementById('vip-video-file')?.files[0];if(!file){app.toast('กรุณาเลือกไฟล์ MP4','error');return;}const videoUrl=crypto.randomUUID()+'.mp4';const upload=await client.storage.from('vip-videos').upload(videoUrl,file,{contentType:'video/mp4'});if(upload.error){app.toast(upload.error.message,'error');return;}document.getElementById('adm-ep-url-input').value=videoUrl;
-      const isUncut = Boolean(document.getElementById("adm-ep-uncut-check")?.checked);
-
-      origCreateEpisode();
-      if (!seriesId || !title) return;
-
-      const targetSeries = this.state.series.find((s) => s.id === seriesId);
-      const createdEp = targetSeries?.episodes?.[targetSeries.episodes.length - 1];
-      try {
-        const { error } = await client.from("episodes").insert({
-          id: createdEp?.id,
-          series_id: seriesId,
-          ep_number: createdEp?.num || 1,
-          title,
-          description: desc,
-          video_url: videoUrl,
-          is_uncut: isUncut
-        });
-        if (error) throw error;
-      } catch (err) {
-        console.error(err);
-        app.toast("บันทึกตอนใหม่บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
-      }
-    };
-
+    const val = id => document.getElementById(id)?.value.trim() || "";
+    let savingContent = false;
+    async function writeContent(fn) {
+      if(savingContent) return;
+      savingContent=true;
+      try { if(!(await checkIsAdmin())) throw new Error('เฉพาะแอดมิน'); await fn(); await syncFromSupabase(); app.toast('บันทึกระบบกลางสำเร็จ','success'); }
+      catch(e){app.toast(e.message || String(e),'error'); console.error(e);}
+      finally{savingContent=false;}
+    }
+    app.createSeries = () => writeContent(async()=>{
+      const title=val('adm-new-series-title'); if(!title) throw new Error('กรุณากรอกชื่อเรื่อง');
+      const poster=await window.uploadAdminImage(val('adm-new-series-poster'),`series/${crypto.randomUUID()}.jpg`);
+      const {error}=await client.from('series').insert({id:crypto.randomUUID(),title,category:val('adm-new-series-cat'),poster_url:poster,description:val('adm-new-series-desc'),is_uncut:!!document.getElementById('adm-new-series-uncut')?.checked});if(error)throw error;
+    });
+    app.editSeries = id => {const s=app.state.series.find(x=>x.id===id);if(!s)return;const title=prompt('แก้ไขชื่อเรื่อง',s.title);if(!title?.trim())return;return writeContent(async()=>{const {error}=await client.from('series').update({title:title.trim()}).eq('id',id).select('id').single();if(error)throw error;});};
+    app.deleteSeries = id => {if(!confirm('ลบเรื่องนี้?'))return;return writeContent(async()=>{const {error}=await client.from('series').delete().eq('id',id).select('id').single();if(error)throw error;});};
+    app.createEpisode = () => writeContent(async()=>{
+      const seriesId=val('adm-ep-series-select'),title=val('adm-ep-title-input'),desc=val('adm-ep-desc-input');
+      if(!seriesId||!title)throw new Error('กรุณาเลือกเรื่องและกรอกชื่อตอน');
+      const u=new URL(val('adm-ep-url-input'));const match=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);const fileId=match?.[1]||u.searchParams.get('id');
+      if(u.protocol!=='https:'||u.hostname!=='drive.google.com'||!fileId||!/^[A-Za-z0-9_-]+$/.test(fileId))throw new Error('กรุณาใช้ลิงก์ไฟล์ Google Drive');
+      const videoUrl='https://drive.google.com/file/d/'+fileId+'/preview';
+      const eps=app.state.series.find(s=>s.id===seriesId)?.episodes||[];const num=Math.max(0,...eps.map(e=>Number(e.num)||0))+1;
+      const {error}=await client.from('episodes').insert({id:crypto.randomUUID(),series_id:seriesId,ep_number:num,title,description:desc,video_url:videoUrl,is_uncut:!!document.getElementById('adm-ep-uncut-check')?.checked});if(error)throw error;
+    });
     const origToggleEpisodeUncut = app.toggleEpisodeUncut.bind(app);
     app.toggleEpisodeUncut = async function (seriesId, episodeId) {
       origToggleEpisodeUncut(seriesId, episodeId);
