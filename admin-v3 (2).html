@@ -74,7 +74,10 @@
         <i class="fa-solid fa-video mr-1.5"></i>ลงคลิป / ปกเรื่อง & UNCUT
       </button>
       <button type="button" onclick="adminApp.setTab('categories')" id="tab-categories" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
-        <i class="fa-solid fa-folder-tree mr-1.5"></i>สร้างหมวดหมู่เอง
+        <i class="fa-solid fa-folder-tree mr-1.5"></i>จัดการหมวดหมู่
+      </button>
+      <button type="button" onclick="adminApp.setTab('plans')" id="tab-plans" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-crown mr-1.5"></i>แพ็กเกจ VIP
       </button>
       <button type="button" onclick="adminApp.setTab('settings')" id="tab-settings" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
         <i class="fa-solid fa-tags mr-1.5"></i>โปรโมชั่น & หน้าปกเพจ
@@ -99,7 +102,7 @@
 
       const defaultState = {
         currentUser: null,
-        categories: [...DEFAULT_CATEGORIES],
+        categories: [],
         users: [],
         slips: [],
         series: [],
@@ -125,9 +128,9 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return structuredClone(defaultState);
           const parsed = JSON.parse(raw);
-          const mergedCategories = Array.isArray(parsed.categories) && parsed.categories.length
+          const mergedCategories = Array.isArray(parsed.categories)
             ? parsed.categories
-            : [...DEFAULT_CATEGORIES];
+            : [];
           return {
             ...structuredClone(defaultState),
             ...parsed,
@@ -209,7 +212,7 @@
 
         setTab(tabKey) {
           this.tab = tabKey;
-          const keys = ["slips", "series", "categories", "settings", "members"];
+          const keys = ["slips", "series", "categories", "plans", "settings", "members"];
           keys.forEach((k) => {
             const btn = document.getElementById("tab-" + k);
             if (!btn) return;
@@ -400,7 +403,7 @@ previewNewSeriesCoverFromUrl() {
 
         createSeries() {
           const title = (document.getElementById("adm-new-series-title")?.value || "").trim();
-          const category = document.getElementById("adm-new-series-cat")?.value || this.state.categories[0] || "โรแมนติกดราม่า";
+          const category = document.getElementById("adm-new-series-cat")?.value || this.state.categories[0] || "";
           const isUncut = Boolean(document.getElementById("adm-new-series-uncut")?.checked);
           const poster = (document.getElementById("adm-new-series-poster")?.value || "").trim();
           const description = (document.getElementById("adm-new-series-desc")?.value || "").trim();
@@ -539,7 +542,7 @@ target.episodes.push({
                         <div class="text-xs mt-1">สถานะ: <span class="font-semibold ${statusColor}">${this.escapeHTML(s.status)}</span></div>
                       </div>
                       <div class="flex items-center gap-2">
-                        <button type="button" onclick="adminApp.approveSlip('${s.id}', 30)" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">อนุมัติ VIP 30 วัน</button>
+                        <span class="text-xs text-gray-400">ตรวจสลิปอัตโนมัติ</span>
                         <button type="button" onclick="adminApp.rejectSlip('${s.id}')" class="px-3 py-2 rounded-lg bg-red-600/80 hover:bg-red-500 text-white text-xs font-semibold">ปฏิเสธ</button>
                       </div>
                     </div>
@@ -555,29 +558,26 @@ target.episodes.push({
             container.innerHTML = `
               <div class="flex items-center justify-between border-b border-white/10 pb-3">
                 <h2 class="text-base font-bold text-white">รายการแจ้งโอนเงินสมัครสมาชิก VIP</h2>
-                <span class="text-xs text-gray-400">อนุมัติแล้วเปิดสิทธิ์ให้ผู้ใช้งานทันที</span>
+                <span class="text-xs text-gray-400">แสดงผลจากระบบตรวจสอบสลิปอัตโนมัติ</span>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${items || `<div class="col-span-full p-6 text-center text-xs text-gray-400">ยังไม่มีรายการสลิป</div>`}</div>
             `;
           } else if (this.tab === "categories") {
-            const catCards = this.state.categories
-              .map(
-                (cat) => `
-                <div class="p-3.5 rounded-xl bg-luxury-surface border border-white/10 flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-tag text-luxury-pink text-xs"></i>
-                    <span class="text-sm font-semibold text-white">${this.escapeHTML(cat)}</span>
-                  </div>
-                  <button type="button" onclick="adminApp.deleteCustomCategory('${this.escapeHTML(cat)}')" class="px-3 py-1.5 rounded-lg bg-red-600/75 hover:bg-red-500 text-white text-xs">ลบหมวดหมู่</button>
-                </div>`
-              )
-              .join("");
-
+            const catCards = this.state.categories.map((cat, idx) => {
+              const count = this.state.series.filter(s => (s.categories || []).includes(cat)).length;
+              return `<div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
+                <div class="flex items-center justify-between gap-2"><span class="text-sm font-bold text-white break-all"><i class="fa-solid fa-tag text-luxury-pink mr-2"></i>${this.escapeHTML(cat)}</span><span class="text-xs text-gray-400 shrink-0">${count} เรื่อง</span></div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="adminApp.renameCategory(${idx})" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-luxury-pink text-xs"><i class="fa-solid fa-pen mr-1"></i>แก้ไขชื่อ</button>
+                  <button type="button" onclick="adminApp.deleteCategoryAt(${idx})" class="px-3 py-2 rounded-lg bg-red-600/20 hover:bg-red-600/40 text-red-300 text-xs">ลบหมวดหมู่</button>
+                </div>
+              </div>`;
+            }).join("");
             container.innerHTML = `
               <div class="space-y-4">
                 <div class="border-b border-white/10 pb-3">
                   <h2 class="text-base font-bold text-luxury-pink">สร้างและจัดการหมวดหมู่บนหน้าเพจ</h2>
-                  <p class="text-xs text-gray-400 mt-0.5">หมวดหมู่ที่สร้างจะไปแสดงเป็นปุ่มแถบเลือกบนหน้าบ้าน และเลือกใช้ตอนลงซีรีส์ใหม่ได้ทันที</p>
+                  <p class="text-xs text-gray-400 mt-0.5">เพิ่มหรือแก้ไขชื่อหมวดหมู่ได้ทุกหมวด รวมถึงหมวดเดิม การลบหมวดจะไม่ลบเรื่องหรือตอน</p>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-2.5">
@@ -592,10 +592,31 @@ target.episodes.push({
                 </div>
               </div>
             `;
+          } else if (this.tab === "plans") {
+            const st = this.state.settings || {};
+            const options = st.membershipOptions || {};
+            const cards = [["day","รายวัน",1],["week","รายสัปดาห์",7]].map(([key,name,days]) => {
+              const plan = options[key] || {};
+              return `<div class="bg-luxury-surface border border-white/10 rounded-2xl p-4 space-y-3">
+                <div class="flex justify-between items-center"><h3 class="font-bold text-white">${name}</h3><span class="text-xs text-luxury-gold">${days} วัน</span></div>
+                <label class="block text-xs text-gray-300">ราคา (บาท)<input id="plan-${key}-price" type="number" min="1" max="100000" step="0.01" value="${this.escapeHTML(plan.price || '')}" placeholder="กำหนดราคา" class="block w-full mt-1 rounded-lg bg-black/40 border border-white/15 px-3 py-2 text-sm text-white"></label>
+                <label class="flex items-center gap-2 text-xs text-gray-200"><input id="plan-${key}-active" type="checkbox" ${plan.active === true ? "checked" : ""}> ตั้งค่าให้เปิดขายเมื่อระบบตรวจสลิปรองรับ</label>
+                <p class="text-xs ${st.multiPlanCheckoutReady === true && plan.active === true ? 'text-emerald-300' : 'text-amber-300'}">${st.multiPlanCheckoutReady === true && plan.active === true ? 'เปิดขาย' : 'ยังไม่เปิดรับชำระเงิน'}</p>
+              </div>`;
+            }).join("");
+            container.innerHTML = `<div class="space-y-4">
+              <div class="border-b border-white/10 pb-3"><h2 class="font-bold text-luxury-pink">จัดการแพ็กเกจสมาชิก VIP</h2><p class="text-xs text-gray-400 mt-1">สมาชิกทุกแพ็กเกจรับชมซีรีส์และฉาก UNCUT ได้ตามระยะเวลาสิทธิ์</p></div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${cards}
+                <div class="bg-luxury-surface border border-luxury-pink/40 rounded-2xl p-4 space-y-3"><div class="flex justify-between"><h3 class="font-bold text-white">รายเดือน</h3><span class="text-xs text-luxury-gold">30 วัน</span></div>
+                <label class="block text-xs text-gray-300">ราคาปกติ (บาท)<input id="plan-month-price" type="number" min="1" max="100000" step="0.01" value="${this.escapeHTML(st.pricePerMonth || 99)}" class="block w-full mt-1 rounded-lg bg-black/40 border border-white/15 px-3 py-2 text-sm text-white"></label>
+                <p class="text-xs text-gray-400">${st.promoActive ? 'โปรโมชั่นรายเดือน: ' + this.escapeHTML(st.promoPrice) + ' บาท' : 'ยังไม่เปิดโปรโมชั่น'}</p>
+                <button type="button" onclick="adminApp.setTab('settings')" class="text-xs text-luxury-pink underline">ตั้งค่าโปรโมชั่นรายเดือน</button></div>
+              </div>
+              ${st.multiPlanCheckoutReady === true ? '' : '<p class="text-xs leading-relaxed rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-amber-200">ระบบตรวจสลิปเดิมรองรับรายเดือนเท่านั้น ต้องอัปเดตและทดสอบ Edge Function verify-slip ก่อนจึงเปิดขายรายวัน/รายสัปดาห์ได้ ปัจจุบันรายเดือนยังใช้งานตามเดิม</p>'}
+              <button type="button" onclick="adminApp.savePlans()" class="gold-pink-gradient text-black font-bold text-sm px-5 py-3 rounded-xl">บันทึกแพ็กเกจ</button>
+            </div>`;
           } else if (this.tab === "series") {
-            const catOpts = this.state.categories
-              .map((c) => `<option value="${this.escapeHTML(c)}">${this.escapeHTML(c)}</option>`)
-              .join("");
+            const catOpts = this.state.categories.map(c => `<label class="flex items-center gap-2 text-xs text-gray-200 bg-black/30 rounded-lg p-2 border border-white/10"><input type="checkbox" name="new-series-category" value="${this.escapeHTML(c)}">${this.escapeHTML(c)}</label>`).join("");
 
             const seriesOpts = this.state.series
               .map((s) => `<option value="${s.id}">${this.escapeHTML(s.title)}</option>`)
@@ -632,7 +653,7 @@ target.episodes.push({
                         <img src="${this.escapeHTML(coverSrc)}" alt="${this.escapeHTML(s.title)}" class="w-14 h-20 rounded-lg object-cover border border-white/15 bg-black flex-shrink-0" />
                         <div>
                           <div class="font-bold text-white text-sm">${this.escapeHTML(s.title)}</div>
-                          <div class="text-xs text-gray-400 mt-0.5">หมวด: ${this.escapeHTML(s.category)} ${s.isUncut ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-luxury-pink/20 text-luxury-pink text-[10px] font-bold">UNCUT</span>' : ""}</div>
+                          <div class="text-xs text-gray-400 mt-0.5">หมวด: ${this.escapeHTML((s.categories || []).join(" · ") || "ไม่จัดหมวดหมู่")} ${s.isUncut ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-luxury-pink/20 text-luxury-pink text-[10px] font-bold">UNCUT</span>' : ""}</div>
                           <label class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] text-luxury-pink cursor-pointer">
                             <i class="fa-solid fa-camera"></i>
                             <span>เปลี่ยนรูปปกเรื่อง</span>
@@ -640,7 +661,7 @@ target.episodes.push({
                           </label>
                         </div>
                       </div>
-                      <button type="button" onclick="adminApp.editSeries('${s.id}')" class="px-3 py-1.5 text-xs text-luxury-pink">แก้ไขชื่อเรื่อง</button><button type="button" onclick="adminApp.deleteSeries('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-red-600/75 hover:bg-red-500 text-white text-xs">ลบเรื่อง</button>
+                      <button type="button" onclick="adminApp.editSeries('${s.id}')" class="px-3 py-1.5 text-xs text-luxury-pink">แก้ไขข้อมูล / หมวดหมู่</button><button type="button" onclick="adminApp.deleteSeries('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-red-600/75 hover:bg-red-500 text-white text-xs">ลบเรื่อง</button>
                     </div>
                     <div class="space-y-1.5">${epsHtml || '<div class="text-xs text-gray-500">ยังไม่มีตอนในเรื่องนี้</div>'}</div>
                   </div>`;
@@ -652,7 +673,7 @@ target.episodes.push({
                 <div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
                   <h3 class="text-sm font-bold text-luxury-pink">เพิ่มซีรีส์เรื่องใหม่ & แนบรูปปกเรื่อง</h3>
                   <input id="adm-new-series-title" type="text" placeholder="ชื่อเรื่องซีรีส์" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
-                  <select id="adm-new-series-cat" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white">${catOpts}</select>
+                  <div><label class="block text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</label><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${catOpts || '<p class="text-xs text-gray-400">ยังไม่มีหมวดหมู่ สามารถเพิ่มในเมนูจัดการหมวดหมู่</p>'}</div></div>
 
                   <!-- Series Cover Attach + Preview -->
                   <div class="p-3 rounded-xl bg-black/30 border border-white/10 flex items-center gap-3">
@@ -877,15 +898,7 @@ target.episodes.push({
 
   // 3. บันทึกการตั้งค่าเว็บ/โปรโมชั่น (site_settings)
   async function saveSiteSettings(settingsObj) {
-    const { data, error } = await sb
-      .from('site_settings')
-      .upsert(
-        { id: 'main', data: settingsObj, updated_at: new Date().toISOString() },
-        { onConflict: 'id' }
-      )
-      .select()
-      .single();
-
+    const { data, error } = await sb.rpc('series_admin_save_settings', { settings: settingsObj });
     if (error) throw error;
     return data;
   }
@@ -991,9 +1004,9 @@ if (!app || !client) {
       headerLink.parentElement.appendChild(btn);
     }
 
-    async function syncFromSupabase() {
+    async function syncFromSupabase(strict = false) {
       try {
-        if (!(await checkIsAdmin())) return;
+        if (!(await checkIsAdmin())) { if (strict === true) throw Error("เฉพาะแอดมิน"); return; }
         const [settingsRes, catsRes, seriesRes, epsRes, slipsRes, membersRes] = await Promise.all([
           client.from("site_settings").select("*").eq("id", "main").maybeSingle(),
           client.from("categories").select("*").order("sort_order", { ascending: true }),
@@ -1007,6 +1020,8 @@ if (!app || !client) {
 
         if (settingsRes.data?.data) {
           app.state.settings = { ...app.state.settings, ...settingsRes.data.data };
+          app.state.settings.multiPlanCheckoutReady = settingsRes.data.data.multiPlanCheckoutReady === true;
+          app.state.settings.membershipOptions = settingsRes.data.data.membershipOptions || {};
         }
         if (Array.isArray(catsRes.data)) {
           app.state.categories = catsRes.data.map((c) => c.name);
@@ -1029,7 +1044,8 @@ if (!app || !client) {
           app.state.series = seriesRes.data.map((s) => ({
             id: s.id,
             title: s.title,
-            category: s.category || app.state.categories[0] || "โรแมนติกดราม่า",
+            category: s.category || "",
+            categories: (Array.isArray(s.category_names) ? s.category_names : [s.category]).filter(c => app.state.categories.includes(c)),
             isUncut: Boolean(s.is_uncut),
             poster: s.poster_url || s.poster || "",
             description: s.description || "",
@@ -1064,6 +1080,7 @@ if (!app || !client) {
       } catch (err) {
         console.error("โหลดข้อมูลจาก Supabase ไม่สำเร็จ:", err);
         app.toast("โหลดข้อมูล Supabase บางส่วนไม่สำเร็จ ดูรายละเอียดใน Console", "error");
+        if (strict === true) throw err;
       }
     }
 
@@ -1149,48 +1166,47 @@ if (!app || !client) {
       }
     };
 
-    const origAddCategory = app.addCustomCategory.bind(app);
-    app.addCustomCategory = async function () {
-      const name = (document.getElementById("adm-new-category-name")?.value || "").trim();
-      origAddCategory();
-      if (!name) return;
-      try {
-        const sortOrder = this.state.categories.length;
-        const { error } = await client.from("categories").insert({ name, sort_order: sortOrder });
-        if (error) throw error;
-      } catch (err) {
-        console.error(err);
-        app.toast("บันทึกหมวดหมู่บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
-      }
-    };
-
-    const origDeleteCategory = app.deleteCustomCategory.bind(app);
-    app.deleteCustomCategory = async function (catName) {
-      origDeleteCategory(catName);
-      try {
-        const { error } = await client.from("categories").delete().eq("name", catName);
-        if (error) throw error;
-      } catch (err) {
-        console.error("ลบหมวดหมู่บน Supabase ไม่สำเร็จ:", err);
-        app.toast("ลบหมวดหมู่บน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
-      }
-    };
-
     const val = id => document.getElementById(id)?.value.trim() || "";
     let savingContent = false;
     async function writeContent(fn) {
       if(savingContent) return;
       savingContent=true;
-      try { if(!(await checkIsAdmin())) throw new Error('เฉพาะแอดมิน'); await fn(); await syncFromSupabase(); app.toast('บันทึกระบบกลางสำเร็จ','success'); }
+      try { if(!(await checkIsAdmin())) throw new Error('เฉพาะแอดมิน'); await fn(); await syncFromSupabase(true); app.toast('บันทึกระบบกลางสำเร็จ','success'); }
       catch(e){app.toast(e.message || String(e),'error'); console.error(e);}
       finally{savingContent=false;}
     }
+    function validateCategory(name, old = null) {
+      if (!name || name.length > 80) throw Error('ชื่อหมวดหมู่ต้องมี 1–80 ตัวอักษร');
+      if (['ทั้งหมด','ฉากอันคัท','ไม่จัดหมวดหมู่'].includes(name) || app.state.categories.some(c => c !== old && c.toLowerCase() === name.toLowerCase())) throw Error('ชื่อหมวดหมู่ซ้ำหรือเป็นชื่อสงวน');
+    }
+    app.addCustomCategory = () => { const name=val('adm-new-category-name'); return writeContent(async()=>{
+      validateCategory(name);
+      const {error}=await client.rpc('series_admin_add_category',{new_name:name});if(error)throw error;
+    }); };
+    app.renameCategory = idx => {const old=app.state.categories[idx];if(!old)return;const raw=prompt('แก้ไขชื่อหมวดหมู่ — ซีรีส์ในหมวดจะเปลี่ยนชื่อหมวดตาม',old);if(raw===null||raw.trim()===old)return;return writeContent(async()=>{const name=raw.trim();validateCategory(name,old);const {error}=await client.rpc('series_admin_rename_category',{old_name:old,new_name:name});if(error)throw error;});};
+    app.deleteCategoryAt = idx => {const name=app.state.categories[idx];if(!name)return;if(!confirm('ลบหมวด "'+name+'"? ซีรีส์และวิดีโอจะไม่ถูกลบ หากไม่มีหมวดอื่นจะอยู่ในซีรีส์ทั้งหมด'))return;return writeContent(async()=>{const {error}=await client.rpc('series_admin_delete_category',{old_name:name});if(error)throw error;});};
+    app.savePlans = () => {
+      const options={};for(const key of ['day','week']){const price=Number(val('plan-'+key+'-price'));const active=!!document.getElementById('plan-'+key+'-active')?.checked; if((active||price!==0)&&(!Number.isFinite(price)||price<1||price>100000||Math.abs(price*100-Math.round(price*100))>1e-6)){app.toast('กรุณาใส่ราคาที่ถูกต้องสำหรับรายวันและรายสัปดาห์','error');return;}options[key]={price:price||null,active};}
+      const monthly=Number(val('plan-month-price'));if(!Number.isFinite(monthly)||monthly<1||monthly>100000||Math.abs(monthly*100-Math.round(monthly*100))>1e-6){app.toast('กรุณาใส่ราคารายเดือนที่ถูกต้อง','error');return;}
+      return writeContent(async()=>{const {error}=await client.rpc('series_admin_save_plans',{monthly_price:monthly,options});if(error)throw error;});
+    };
     app.createSeries = () => writeContent(async()=>{
       const title=val('adm-new-series-title'); if(!title) throw new Error('กรุณากรอกชื่อเรื่อง');
+      const categories=[...document.querySelectorAll('[name=new-series-category]:checked')].map(e=>e.value);
+      const description=val('adm-new-series-desc'),is_uncut=!!document.getElementById('adm-new-series-uncut')?.checked;
       const poster=await window.uploadAdminImage(val('adm-new-series-poster'),`series/${crypto.randomUUID()}.jpg`);
-      const {error}=await client.from('series').insert({id:crypto.randomUUID(),title,category:val('adm-new-series-cat'),poster_url:poster,description:val('adm-new-series-desc'),is_uncut:!!document.getElementById('adm-new-series-uncut')?.checked});if(error)throw error;
+      const {error}=await client.from('series').insert({id:crypto.randomUUID(),title,category:categories[0]||null,category_names:categories,poster_url:poster,description,is_uncut});if(error)throw error;
     });
-    app.editSeries = id => {const s=app.state.series.find(x=>x.id===id);if(!s)return;const title=prompt('แก้ไขชื่อเรื่อง',s.title);if(!title?.trim())return;return writeContent(async()=>{const {error}=await client.from('series').update({title:title.trim()}).eq('id',id).select('id').single();if(error)throw error;});};
+    app.editSeries = id => {
+      const s=app.state.series.find(x=>x.id===id);if(!s)return;
+      const old=document.getElementById('edit-series-dialog');if(old)old.remove();
+      const d=document.createElement('dialog');d.id='edit-series-dialog';d.className='fixed inset-0 m-auto w-[94vw] max-w-lg max-h-[90dvh] overflow-auto bg-luxury-card text-white border border-luxury-pink/40 rounded-2xl p-5 backdrop:bg-black/80';
+      const esc=app.escapeHTML.bind(app);
+      d.innerHTML=`<form class="space-y-4"><h2 class="font-bold text-luxury-pink">แก้ไขข้อมูลซีรีส์</h2><label class="block text-xs text-gray-300">ชื่อเรื่อง<input name="title" required value="${esc(s.title)}" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1"></label><label class="block text-xs text-gray-300">เรื่องย่อ<textarea name="desc" rows="3" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1">${esc(s.description)}</textarea></label><div><p class="text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${app.state.categories.map(c=>`<label class="flex items-center gap-2 text-xs bg-white/5 p-2 rounded-lg"><input type="checkbox" name="category" value="${esc(c)}" ${(s.categories||[]).includes(c)?'checked':''}>${esc(c)}</label>`).join('')||'<p class="text-sm text-gray-400">ยังไม่มีหมวดหมู่</p>'}</div></div><div class="flex justify-end gap-2"><button type="button" class="cancel bg-white/10 rounded-lg px-4 py-2 text-sm">ยกเลิก</button><button type="submit" class="gold-pink-gradient rounded-lg px-4 py-2 font-bold text-black text-sm">บันทึก</button></div></form>`;
+      d.querySelector('.cancel').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());
+      d.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const title=String(f.get('title')).trim();if(!title)return;const categories=f.getAll('category');const description=String(f.get('desc')).trim();d.close();return writeContent(async()=>{const {error}=await client.from('series').update({title,description,category:categories[0]||null,category_names:categories}).eq('id',id).select('id').single();if(error)throw error;});};
+      document.body.append(d);d.showModal();
+    };
     app.deleteSeries = id => {if(!confirm('ลบเรื่องนี้?'))return;return writeContent(async()=>{const {error}=await client.from('series').delete().eq('id',id).select('id').single();if(error)throw error;});};
     app.createEpisode = () => writeContent(async()=>{
       const seriesId=val('adm-ep-series-select'),title=val('adm-ep-title-input'),desc=val('adm-ep-desc-input');
