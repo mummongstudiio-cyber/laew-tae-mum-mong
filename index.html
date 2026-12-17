@@ -173,7 +173,7 @@
                     <!-- VIP Subscribe / Status Button -->
                     <button id="nav-vip-btn" onclick="app.openModal('vip-modal')" class="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-bold gold-pink-gradient text-black shadow-lg shadow-luxury-pink/20 hover:opacity-95 transition-all">
                         <i class="fa-solid fa-crown"></i>
-                        <span id="nav-vip-label">สมัคร VIP 99฿/เดือน</span>
+                        <span id="nav-vip-label">เลือกแพ็กเกจ VIP</span>
                     </button>
 
                     <!-- Member Profile / Login Button -->
@@ -208,7 +208,7 @@
                                 EXCLUSIVE VIP CHANNEL
                             </span>
                             <span class="px-3 py-1 rounded-full bg-luxury-gold/20 border border-luxury-gold/40 text-luxury-gold text-xs font-bold">
-                                <i class="fa-solid fa-crown mr-1"></i>เฉพาะสมาชิกรายเดือนเท่านั้น
+                                <i class="fa-solid fa-crown mr-1"></i>เฉพาะสมาชิก VIP เท่านั้น
                             </span>
                         </div>
                         <h1 id="hero-title" class="text-3xl sm:text-5xl font-bold text-white leading-tight">
@@ -224,7 +224,7 @@
                             </button>
                             <button onclick="app.openModal('vip-modal')" class="px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md text-white font-medium text-sm sm:text-base flex flex-wrap items-center gap-2 border border-luxury-gold/30 transition-colors">
                                 <i class="fa-solid fa-crown text-luxury-gold"></i>
-                                <span id="hero-price-btn-text">สมัครสมาชิกรายเดือน 99฿</span>
+                                <span id="hero-price-btn-text">เลือกแพ็กเกจ VIP</span>
                                 <span id="hero-promo-pill" class="hidden px-2 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-bold animate-pulse">โปรพิเศษ</span>
                             </button>
                         </div>
@@ -242,6 +242,11 @@
                 </div>
             </section>
 
+            <!-- Latest episodes — independently sorted by actual publication date -->
+            <section id="latest-episodes-section" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 mb-10">
+              <div class="flex items-center gap-3"><span class="w-1.5 h-6 gold-pink-gradient rounded-full"></span><div><h2 class="text-xl sm:text-2xl font-bold text-white">ตอนใหม่ล่าสุด</h2><p class="text-xs text-gray-400 mt-1">อัปเดตตามเวลาที่เผยแพร่</p></div></div>
+              <div id="latest-episodes-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5"></div>
+            </section>
             <!-- Series Grid Container -->
             <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
                 <div class="flex items-center justify-between">
@@ -330,18 +335,18 @@
                                 </div>
                             </div>
                             <span id="lock-reason-badge" class="px-3 py-1 rounded-full bg-luxury-pink/20 text-luxury-pink text-xs font-bold mb-2">
-                                เฉพาะสมาชิกรายเดือน VIP เท่านั้น
+                                เฉพาะสมาชิก VIP เท่านั้น
                             </span>
                             <h3 id="lock-screen-title" class="text-xl sm:text-2xl font-bold text-white mb-2">
                                 สมัครสมาชิกเพื่อรับชมซีรีส์เต็มเรื่อง
                             </h3>
                             <p id="lock-screen-desc" class="text-gray-400 text-xs sm:text-sm max-w-md mb-6 leading-relaxed">
-                                เนื้อหาทั้งหมดในช่อง <strong class="text-luxury-pink">แล้วแต่มุมมอง</strong> สงวนสิทธิ์เฉพาะสมาชิกที่สมัครแพ็กเกจรายเดือนเท่านั้น เพียงเดือนละ <strong class="text-luxury-gold"><span class="dynamic-price-display">99</span> บาท</strong> รับชมได้ทุกเรื่อง ทุกตอน รวมถึงฉาก UNCUT!
+                                เนื้อหาทั้งหมดในช่อง <strong class="text-luxury-pink">แล้วแต่มุมมอง</strong> สงวนสิทธิ์เฉพาะสมาชิก VIP เลือกระยะเวลาที่ต้องการ รับชมได้ทุกเรื่อง ทุกตอน รวมถึงฉาก UNCUT!
                             </p>
                             <div class="flex flex-wrap items-center justify-center gap-3">
                                 <button onclick="app.openModal('vip-modal')" class="px-6 py-3.5 rounded-xl gold-pink-gradient text-black font-bold text-sm shadow-lg shadow-luxury-pink/30 hover:scale-105 transition-transform flex items-center gap-2">
                                     <i class="fa-solid fa-crown"></i>
-                                    <span>สมัครสมาชิก VIP (<span class="dynamic-price-display">99</span>฿ / เดือน)</span>
+                                    <span>เลือกแพ็กเกจ VIP</span>
                                 </button>
                                 <button id="lock-login-btn" onclick="app.handleProfileClick()" class="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm font-medium border border-white/10 transition-colors">
                                     เข้าสู่ระบบสมาชิก
@@ -476,7 +481,7 @@
                     </div>
                     <div class="flex justify-between items-center">
                         <span class="text-gray-400">สถานะแพ็กเกจ:</span>
-                        <span id="prof-vip-state" class="font-semibold text-white">ยังไม่ได้สมัครรายเดือน</span>
+                        <span id="prof-vip-state" class="font-semibold text-white">ยังไม่มีสิทธิ์ VIP</span>
                     </div>
                     <div class="flex justify-between items-center border-t border-white/10 pt-2">
                         <span class="text-gray-400">วันหมดอายุรอบบิล:</span>
@@ -490,7 +495,7 @@
 
                 <div class="space-y-2.5">
                     <button onclick="app.closeModal('auth-modal'); app.openModal('vip-modal');" class="w-full py-3 rounded-xl gold-pink-gradient text-black font-bold text-sm shadow-lg hover:opacity-95 transition-opacity">
-                        <i class="fa-solid fa-crown mr-1.5"></i>สมัคร / ต่ออายุสมาชิก VIP (<span class="dynamic-price-display">99</span>฿/เดือน)
+                        <i class="fa-solid fa-crown mr-1.5"></i>สมัคร / ต่ออายุสมาชิก VIP
                     </button>
                     <button onclick="app.logoutUser()" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-red-500/20 text-gray-300 hover:text-red-400 text-xs font-medium border border-white/10 transition-colors">
                         <i class="fa-solid fa-right-from-bracket mr-1.5"></i>ออกจากระบบ
@@ -574,10 +579,10 @@
 
             <div class="text-center mb-4">
                 <span class="px-3 py-1 rounded-full bg-luxury-gold/20 text-luxury-gold text-xs font-bold">
-                    <i class="fa-solid fa-crown mr-1"></i>VIP MONTHLY PASS
+                    <i class="fa-solid fa-crown mr-1"></i>VIP PASS
                 </span>
-                <h3 class="text-2xl font-bold text-white mt-2">สมัครสมาชิกรายเดือน</h3>
-                <p class="text-xs text-gray-400">ปลดล็อกซีรีส์ทุกเรื่อง ทุกตอน และฉาก UNCUT นาน 30 วัน</p>
+                <h3 class="text-2xl font-bold text-white mt-2">เลือกแพ็กเกจ VIP</h3>
+                <p class="text-xs text-gray-400">ปลดล็อกซีรีส์ทุกเรื่อง ทุกตอน และฉาก UNCUT ตามระยะเวลาที่เลือก</p>
             </div>
 
             <!-- Special Promotion Banner (Shown when promo is active) -->
@@ -589,21 +594,10 @@
                 <span id="vip-modal-promo-note" class="text-[11px] text-gray-200">จำกัดเวลา</span>
             </div>
 
-            <!-- Package Info -->
-            <div class="bg-gradient-to-r from-luxury-surface via-[#241B29] to-luxury-surface border border-luxury-pink/30 rounded-xl p-4 mb-4 flex items-center justify-between gap-3">
-                <div class="space-y-1 text-xs text-gray-300">
-                    <div class="font-bold text-white text-sm">แพ็กเกจรายเดือน (30 วัน)</div>
-                    <div><i class="fa-solid fa-check text-luxury-pink mr-1.5"></i>ดูซีรีส์ย้อนหลังได้ทุกตอน</div>
-                    <div><i class="fa-solid fa-check text-luxury-pink mr-1.5"></i>ปลดล็อกหมวด "ฉากอันคัท (UNCUT)"</div>
-                </div>
-                <div class="text-right flex-shrink-0">
-                    <div id="vip-modal-regular-price-wrap" class="hidden text-xs text-gray-400 line-through">ปกติ <span id="vip-modal-regular-price">99</span>฿</div>
-                    <span class="text-3xl font-extrabold gold-pink-text"><span class="dynamic-price-display">99</span>฿</span>
-                    <span class="block text-[11px] text-gray-400">/ 30 วัน</span>
-                </div>
-            </div>
-
-            <div class="bg-luxury-surface rounded-xl p-4 mb-4 space-y-3 text-sm">
+            <!-- VIP plan selector -->
+            <div id="vip-plans" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3" aria-label="เลือกแพ็กเกจ"></div>
+            <p id="vip-plan-note" class="text-xs text-gray-400 mb-4" aria-live="polite">กำลังโหลดแพ็กเกจจากระบบกลาง...</p>
+            <div id="vip-payment-details" class="hidden bg-luxury-surface rounded-xl p-4 mb-4 space-y-3 text-sm">
               <div class="font-bold text-luxury-pink">ช่องทางชำระเงิน</div>
               <img src="./qr.png" alt="QR พร้อมเพย์" class="w-40 h-40 mx-auto object-contain bg-white rounded-lg p-2" onerror="this.hidden=true;document.getElementById('qr-warning').hidden=false">
               <p id="qr-warning" hidden class="text-xs text-yellow-300">ไม่พบรูป QR กรุณาโอนผ่านเลขบัญชีหรือพร้อมเพย์แทน</p>
@@ -615,7 +609,7 @@
             </div>
 
             <!-- Slip Upload Form -->
-            <form onsubmit="app.submitPaymentSlip(event)" class="space-y-3">
+            <form onsubmit="app.submitPaymentSlip(event)" class="hidden space-y-3">
                 <div>
                     <label class="block text-xs font-medium text-gray-300 mb-1">1. แนบรูปภาพสลิปโอนเงิน <span class="text-luxury-pink">*</span></label>
                     <input type="file" id="slip-file-input" accept="image/*" required onchange="app.previewSlipImage(event)" class="w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-luxury-pink file:text-black hover:file:opacity-90 bg-luxury-surface rounded-xl border border-white/10 p-1.5">
@@ -651,7 +645,7 @@
 
         const defaultState = {
           currentUser: null,
-          categories: [...DEFAULT_CATEGORIES],
+          categories: [],
           users: [
             {
               id: "user_demo_01",
@@ -917,7 +911,7 @@
                   ? "px-3 py-1 rounded-full text-xs font-bold gold-pink-gradient text-black"
                   : "px-3 py-1 rounded-full text-xs font-bold bg-gray-800 text-gray-300";
               }
-              if (stateEl) stateEl.textContent = active ? "แพ็กเกจรายเดือน VIP" : "ยังไม่ได้สมัครรายเดือน";
+              if (stateEl) stateEl.textContent = active ? "สมาชิก VIP" : "ยังไม่มีสิทธิ์ VIP";
               if (expEl) {
                 expEl.textContent = active && u.vipExpiresAt
                   ? new Date(Number(u.vipExpiresAt)).toLocaleDateString("th-TH")
@@ -1118,7 +1112,7 @@
               return;
             }
             if (!this.isVip()) {
-              this.showToast("เฉพาะสมาชิก VIP 99฿/เดือน เท่านั้นที่คอมเมนต์ได้", "error");
+              this.showToast("เฉพาะสมาชิก VIP เท่านั้นที่คอมเมนต์ได้", "error");
               this.openModal("vip-modal");
               return;
             }
@@ -1201,8 +1195,8 @@
             const heroPromoPill = document.getElementById("hero-promo-pill");
             if (heroBtnText) {
               heroBtnText.textContent = hasPromo
-                ? `สมัครสมาชิกรายเดือน ${price}฿`
-                : `สมัครสมาชิกรายเดือน ${price}฿`;
+                ? `เลือกแพ็กเกจ VIP`
+                : `เลือกแพ็กเกจ VIP`;
             }
             if (heroPromoPill) {
               heroPromoPill.classList.toggle("hidden", !hasPromo);
@@ -1235,7 +1229,7 @@
                 ? "VIP ใช้งานอยู่"
                 : hasPromo
                 ? `โปร VIP ${price}฿`
-                : `สมัคร VIP ${price}฿/เดือน`;
+                : `เลือกแพ็กเกจ VIP`;
             }
             if (commentAs) {
               commentAs.textContent = u
@@ -1244,6 +1238,7 @@
             }
 
             this.renderCategories();
+            this.renderLatestEpisodes();
             this.renderSeriesGrid();
             this.renderUncutShowcase();
             if (this.activeView === "watch") {
@@ -1254,16 +1249,15 @@
           renderCategories() {
             const container = document.getElementById("category-tabs-container");
             if (!container) return;
-            const customCats = Array.isArray(this.state.categories) && this.state.categories.length
-              ? this.state.categories
-              : DEFAULT_CATEGORIES;
+            const customCats = Array.isArray(this.state.categories) ? this.state.categories : [];
+            if (!["ทั้งหมด","ฉากอันคัท",...customCats].includes(this.activeCategory)) this.activeCategory="ทั้งหมด";
             const allTabs = ["ทั้งหมด", ...customCats, "ฉากอันคัท"];
 
             container.innerHTML = allTabs
-              .map((cat) => {
+              .map((cat, idx) => {
                 const active = this.activeCategory === cat;
                 const isUncutTab = cat === "ฉากอันคัท";
-                return `<button type="button" onclick="app.filterCategory('${this.escapeHTML(cat)}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1 ${
+                return `<button type="button" data-cat-index="${idx}" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1 ${
                   active
                     ? "gold-pink-gradient text-black shadow"
                     : isUncutTab
@@ -1272,6 +1266,22 @@
                 }">${isUncutTab ? '<i class="fa-solid fa-fire text-[11px]"></i>' : ""}${this.escapeHTML(cat)}</button>`;
               })
               .join("");
+            container.querySelectorAll('[data-cat-index]').forEach(btn=>btn.addEventListener('click',()=>this.filterCategory(allTabs[Number(btn.dataset.catIndex)])));
+          }
+
+          renderLatestEpisodes() {
+            const section=document.getElementById('latest-episodes-section'),grid=document.getElementById('latest-episodes-grid');
+            if(!section||!grid)return;
+            const now=Date.now();
+            const rows=this.state.series.flatMap(s=>(s.episodes||[]).map(ep=>({s,ep,time:Date.parse(ep.publishedAt||'')}))).filter(x=>Number.isFinite(x.time)&&x.time<=now).sort((a,b)=>b.time-a.time||Number(b.ep.num)-Number(a.ep.num)).slice(0,10);
+            section.classList.toggle('hidden',!rows.length);
+            grid.innerHTML=rows.map(({s,ep,time},idx)=>`<button type="button" data-latest-index="${idx}" class="text-left group overflow-hidden bg-luxury-card border border-white/10 hover:border-luxury-pink/60 rounded-2xl transition-colors">
+              <div class="relative aspect-[3/4] bg-black overflow-hidden"><img loading="lazy" src="${this.escapeHTML(s.poster||'https://placehold.co/600x800/121017/F4A6B8?text=VIP+SERIES')}" alt="${this.escapeHTML(s.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+              <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/10"></div>
+              <div class="absolute top-2 left-2 flex gap-1 flex-wrap">${now-time<=7*86400000?'<span class="rounded-md px-2 py-1 bg-luxury-pink text-black text-[10px] font-bold">NEW</span>':''}<span class="rounded-md px-2 py-1 bg-black/70 text-luxury-gold text-[10px] font-bold">VIP</span></div>
+              <span class="absolute bottom-2 left-2 right-2 text-white font-bold text-xs">EP. ${this.escapeHTML(String(ep.num))}${ep.isUncut?' · UNCUT':''}</span></div>
+              <div class="p-3 space-y-1"><h3 class="text-sm font-bold text-white truncate">${this.escapeHTML(s.title)}</h3><p class="text-xs text-gray-300 truncate">${this.escapeHTML(ep.title)}</p><p class="text-[10px] text-gray-400">${new Date(time).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'})}</p></div></button>`).join('');
+            grid.querySelectorAll('[data-latest-index]').forEach(b=>b.onclick=()=>{const {s,ep}=rows[Number(b.dataset.latestIndex)];this.openSeriesWatch(s.id,ep.id);});
           }
 
           buildSeriesCardHTML(s, forceUncutEpisodeId = null) {
@@ -1298,7 +1308,7 @@
                 </div>
                 <div class="p-3.5 flex-1 flex flex-col justify-between space-y-1.5">
                   <div>
-                    <span class="text-[10px] text-luxury-pink font-medium">${this.escapeHTML(s.category || "ทั่วไป")}</span>
+                    <span class="text-[10px] text-luxury-pink font-medium">${this.escapeHTML((s.categories || []).join(" · ") || "ไม่จัดหมวดหมู่")}</span>
                     <h3 class="font-bold text-sm text-white group-hover:text-luxury-pink transition-colors line-clamp-2 mt-0.5">${this.escapeHTML(s.title)}</h3>
                   </div>
                   <p class="text-[11px] text-gray-400 line-clamp-2">${this.escapeHTML(s.description || "รับชมครบทุกตอนเฉพาะสมาชิก VIP")}</p>
@@ -1318,9 +1328,9 @@
                 : this.state.series.filter((s) => {
                     if (this.activeCategory === "ฉากอันคัท") {
                       const hasUncutEp = (s.episodes || []).some((e) => e.isUncut);
-                      return Boolean(s.isUncut) || hasUncutEp || (s.category || "").includes("อันคัท") || (s.category || "").includes("UNCUT");
+                      return Boolean(s.isUncut) || hasUncutEp || (s.categories || []).some(c=>c.includes("อันคัท")||c.includes("UNCUT"));
                     }
-                    return s.category === this.activeCategory;
+                    return (s.categories || []).includes(this.activeCategory);
                   });
 
             if (heading) {
@@ -1389,7 +1399,7 @@
             const videoPlayer = document.getElementById("series-video-player");
             const videoSource = document.getElementById("series-video-source");
 
-            if (seriesNameEl) seriesNameEl.textContent = `${s.title} (${s.category || "ทั่วไป"})`;
+            if (seriesNameEl) seriesNameEl.textContent = `${s.title} (${(s.categories || []).join(" · ") || "ไม่จัดหมวดหมู่"})`;
             if (epTitleEl) epTitleEl.textContent = ep ? ep.title : "ยังไม่มีตอนในเรื่องนี้";
             if (epDescEl) epDescEl.textContent = ep?.desc || s.description || "รับชมซีรีส์เฉพาะสมาชิก VIP";
             if (uncutTagEl) {
@@ -1568,16 +1578,19 @@
 
   // 1. ดึงข้อมูลสาธารณะสำหรับหน้าบ้าน (ตั้งค่าโปรโมชั่น, หมวดหมู่, ซีรีส์, ตอน)
   async function loadPublicCatalog() {
-    const [settingsRes, categoriesRes, seriesRes, episodesRes] = await Promise.all([
+    let [settingsRes, categoriesRes, seriesRes, episodesRes] = await Promise.all([
       sb.from('site_settings').select('*').eq('id', 'main').maybeSingle(),
       sb.from('categories').select('*').order('sort_order', { ascending: true }),
       sb.from('series').select('*').order('created_at', { ascending: false }),
-      sb.from('episodes').select('id,series_id,ep_number,title,description,is_uncut').order('ep_number', { ascending: true })
+      sb.from('episodes').select('id,series_id,ep_number,title,description,is_uncut,published_at').order('ep_number', { ascending: true })
     ]);
 
     if (settingsRes.error) throw settingsRes.error;
     if (categoriesRes.error) throw categoriesRes.error;
     if (seriesRes.error) throw seriesRes.error;
+    if (episodesRes.error && ['42703','PGRST204'].includes(episodesRes.error.code)) {
+      episodesRes = await sb.from('episodes').select('id,series_id,ep_number,title,description,is_uncut').order('ep_number',{ascending:true});
+    }
     if (episodesRes.error) throw episodesRes.error;
 
     return {
@@ -1593,7 +1606,7 @@
     if (!app || !catalog) return;
 
     const defaults = app.state.settings || {};
-    app.state.settings = { ...defaults, ...(catalog.settings || {}) };
+    app.state.settings = { ...defaults, ...(catalog.settings || {}), membershipOptions: catalog.settings?.membershipOptions || {}, multiPlanCheckoutReady: catalog.settings?.multiPlanCheckoutReady === true };
     app.state.categories = catalog.categories.length
       ? catalog.categories.map((c) => c.name)
       : [];
@@ -1607,13 +1620,15 @@
         title: ep.title || "",
         desc: ep.description || "",
         videoUrl: "",
-        isUncut: Boolean(ep.is_uncut)
+        isUncut: Boolean(ep.is_uncut),
+        publishedAt: ep.published_at || null
       });
     });
     app.state.series = catalog.series.map((s) => ({
       id: s.id,
       title: s.title || "",
-      category: s.category || app.state.categories[0] || "โรแมนติกดราม่า",
+      category: s.category || "",
+      categories: (Array.isArray(s.category_names) ? s.category_names : [s.category]).filter(c => app.state.categories.includes(c)),
       isUncut: Boolean(s.is_uncut),
       poster: s.poster_url || s.poster || "",
       description: s.description || "",
@@ -1716,12 +1731,12 @@
 </script>
 <script>
 (() => {
- const app=window.app; app.remoteStateLoaded=true;
+ const app=window.app; app.remoteStateLoaded=true; app.state.categories=[];
  const $=id=>document.getElementById(id); const notify=(e)=>app.showToast(e.message||String(e),'error');
  app.copyPayment=async number=>{try{await navigator.clipboard.writeText(number);app.showToast('คัดลอกเรียบร้อย','success');}catch{app.showToast('ไม่สามารถคัดลอกอัตโนมัติ กรุณาพิมพ์เลขด้วยตนเอง','error');}};
  const config={verifyFunction:'verify-slip'}; // เปลี่ยนให้ตรงกับ Edge Function เดิม
- let profile=null, ready=false, busy=false, playing='', validUntil=0, generation=0;
- window.invalidatePaymentPrice=()=>{ready=false;document.querySelectorAll('.dynamic-price-display').forEach(el=>el.textContent='–');};
+ let profile=null, ready=false, busy=false, selectedPlan="month", playing='', validUntil=0, generation=0;
+ window.invalidatePaymentPrice=()=>{ready=false;renderPlans();};
  app.getCurrentUser=()=>profile; app.isVip=()=>!!(profile?.isVip && profile.vipExpiresAt>Date.now());
  async function syncProfile(){ const {data:{user},error}=await sb.auth.getUser(); if(error||!user){profile=null;return;} const {data,error:err}=await sb.from('member_profiles').select('*').eq('user_id',user.id).maybeSingle(); if(err){profile=null;throw err;} profile={id:user.id,email:user.email,name:data?.full_name||user.user_metadata?.full_name||'สมาชิก',isVip:data?.is_vip===true,vipExpiresAt:Date.parse(data?.vip_expires_at||'')}; }
  app.submitAuthForm=async e=>{e.preventDefault();try{const email=$('input-auth-email').value.trim(),password=$('input-auth-password').value; const result=app.authMode==='register'?await sb.auth.signUp({email,password,options:{data:{full_name:$('input-auth-name').value.trim()}}}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;await syncProfile();app.closeModal('auth-modal');app.renderAll();app.showToast(profile?'เข้าสู่ระบบสำเร็จ':'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ','success');}catch(e){notify(e)}};
@@ -1729,7 +1744,36 @@
  app.handlePasswordReset=async e=>{e.preventDefault();try{const {error}=await sb.auth.resetPasswordForEmail($('input-reset-email').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;app.showToast('ส่งลิงก์ตั้งรหัสผ่านไปยังอีเมลแล้ว','success');}catch(e){notify(e)}};
  for(const id of ['slip-transfer-time','slip-last-digits']){const el=$(id);if(el){el.required=false;el.parentElement.hidden=true;}} 
  const form=document.querySelector('form[onsubmit*="submitPaymentSlip"]'); if(form){const b=form.querySelector('button[type=submit]');if(b)b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}
- app.submitPaymentSlip=async e=>{e.preventDefault();if(busy)return; if(!profile){app.closeModal('vip-modal');app.openModal('auth-modal');return;}if(!ready){notify(new Error('ยังโหลดราคาจากระบบกลางไม่สำเร็จ'));return;}const file=$('slip-file-input').files[0];if(!file)return;busy=true;const b=e.target.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='กำลังตรวจสอบสลิป...';}try{const body=new FormData();body.append('file',file);const {data,error}=await sb.functions.invoke(config.verifyFunction,{body});if(error){let details;try{details=await error.context?.json();}catch{}throw new Error(details?.message||error.message||'ตรวจสอบสลิปไม่สำเร็จ');}if(data?.success!==true)throw new Error(data?.message||'ตรวจสอบสลิปไม่ผ่าน');await syncProfile();if(!app.isVip())throw new Error('ยังไม่พบสิทธิ์ VIP จากระบบกลาง กรุณาติดต่อแอดมิน');e.target.reset();app.slipDataUrl='';$('slip-preview-container').classList.add('hidden');app.closeModal('vip-modal');app.renderAll();app.showToast('เปิดสิทธิ์ VIP สำเร็จ','success');}catch(e){notify(e)}finally{busy=false;if(b){b.disabled=false;b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}}};
+ function getPlans(){
+   const st=app.state.settings||{}, opts=st.membershipOptions||{}, price=Number(st.promoActive?st.promoPrice:st.pricePerMonth);
+   const multi=st.multiPlanCheckoutReady===true;
+   return [['day','รายวัน',1],['week','รายสัปดาห์',7],['month','รายเดือน',30]].map(([id,label,days])=>{
+     const p=opts[id]||{}, val=id==='month'?price:Number(p.price);
+     const configured=id==='month'||p.active===true;
+     return {id,label,days,price:val,configured,available:ready&&configured&&(id==='month'||multi)&&Number.isFinite(val)&&val>=1&&val<=100000};
+   });
+ }
+ function renderPlans(){
+   const box=$('vip-plans');if(!box)return;
+   const plans=getPlans();if(!plans.some(p=>p.id===selectedPlan&&p.available))selectedPlan=plans.find(p=>p.available)?.id||'month';
+   const chosen=plans.find(p=>p.id===selectedPlan);
+   box.replaceChildren();
+   for(const p of plans){
+     const b=document.createElement('button');b.type='button';b.disabled=!p.available||busy;b.setAttribute('aria-pressed',String(p.id===selectedPlan&&p.available));
+     b.className='rounded-xl p-3 text-left border flex flex-row sm:flex-col justify-between gap-1 '+(p.id===selectedPlan&&p.available?'bg-luxury-pink/15 border-luxury-pink':'bg-luxury-surface border-white/10')+(!p.available?' opacity-55':' hover:border-luxury-pink/80');
+     const title=document.createElement('span');title.className='font-bold text-white text-sm';title.textContent=p.label+' · '+p.days+' วัน';
+     const price=document.createElement('span');price.className='text-luxury-gold font-bold text-lg';price.textContent=p.available?p.price.toLocaleString('th-TH',{maximumFractionDigits:2})+'฿':'ยังไม่เปิดขาย';
+     b.append(title,price);b.onclick=()=>{selectedPlan=p.id;const f=$('slip-file-input');if(f)f.value='';$('slip-preview-container')?.classList.add('hidden');app.slipDataUrl='';renderPlans();};box.append(b);
+   }
+   $('vip-plan-note').textContent=!ready?'ยังโหลดราคาจากระบบกลางไม่ได้ กรุณารอสักครู่':chosen?.available?'แพ็กเกจ '+chosen.label+' • รับชม '+chosen.days+' วัน • ตรวจสอบยอดโอนก่อนชำระเงิน':'ยังไม่มีแพ็กเกจที่เปิดขาย';
+   $('vip-payment-details')?.classList.toggle('hidden',!chosen?.available);form?.classList.toggle('hidden',!chosen?.available);
+   $('vip-modal').querySelectorAll('.dynamic-price-display').forEach(x=>x.textContent=chosen?.available?chosen.price.toLocaleString('th-TH',{maximumFractionDigits:2}):'–');
+   $('vip-modal-promo-banner')?.classList.toggle('hidden',!(chosen?.available&&chosen.id==='month'&&app.state.settings.promoActive));
+   $('nav-vip-label').textContent=app.isVip()?'VIP ใช้งานอยู่':'เลือกแพ็กเกจ VIP';$('hero-price-btn-text').textContent='เลือกแพ็กเกจ VIP';
+ }
+ const renderOriginal=app.renderAll.bind(app);app.renderAll=()=>{renderOriginal();renderPlans();};
+ const openOriginal=app.openModal.bind(app);app.openModal=id=>{openOriginal(id);if(id==='vip-modal')renderPlans();};
+ app.submitPaymentSlip=async e=>{e.preventDefault();if(busy)return; if(!profile){app.closeModal('vip-modal');app.openModal('auth-modal');return;}const plan=getPlans().find(p=>p.id===selectedPlan&&p.available);if(!plan){notify(new Error('ยังไม่สามารถชำระเงินแพ็กเกจนี้ได้'));return;}const file=$('slip-file-input').files[0];if(!file)return;busy=true;renderPlans();const b=e.target.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='กำลังตรวจสอบสลิป...';}try{const body=new FormData();body.append('file',file);if(plan.id!=='month'||app.state.settings.multiPlanCheckoutReady===true)body.append('plan_id',plan.id);const {data,error}=await sb.functions.invoke(config.verifyFunction,{body});if(error){let details;try{details=await error.context?.json();}catch{}throw new Error(details?.message||error.message||'ตรวจสอบสลิปไม่สำเร็จ');}if(data?.success!==true)throw new Error(data?.message||'ตรวจสอบสลิปไม่ผ่าน');await syncProfile();if(!app.isVip())throw new Error('ยังไม่พบสิทธิ์ VIP จากระบบกลาง กรุณาติดต่อแอดมิน');e.target.reset();app.slipDataUrl='';$('slip-preview-container').classList.add('hidden');app.closeModal('vip-modal');app.renderAll();app.showToast('เปิดสิทธิ์ VIP สำเร็จ','success');}catch(e){notify(e)}finally{busy=false;if(b){b.disabled=false;b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}renderPlans();}};
  const originalRender=app.renderWatchView.bind(app);const originalComments=app.renderComments.bind(app);
  async function comments(){const id=app.activeEpisodeId;if(!app.isVip()||!id)return;const {data,error}=await sb.from('episode_comments').select('*').eq('episode_id',id).order('created_at',{ascending:false});if(error||id!==app.activeEpisodeId||!app.isVip())return;app.state.comments[id]=data.map(c=>({id:c.id,userName:c.display_name,text:c.body,createdAt:Date.parse(c.created_at),isVip:true}));originalComments();document.querySelectorAll('[onclick^="app.likeComment"]').forEach(x=>x.remove());}
  app.renderComments=()=>{app.state.comments={};originalComments();const f=document.querySelector('form[onsubmit*="postComment"]');if(f)f.hidden=!app.isVip();if(app.isVip())comments();};
@@ -1784,8 +1828,9 @@
  d.addEventListener('cancel',e=>{e.preventDefault();closeAnnouncement();});img.onerror=()=>{if(announcementDialog===d){d.close();d.remove();announcementDialog=null;}};d.append(x,img,b);document.body.append(d);announcementDialog=d;announcementKey=key;d.showModal();
  }
  updateSupport(app.state.settings);
- const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);updateSupport(app.state.settings);showAnnouncement(app.state.settings);};
+ const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);updateSupport(app.state.settings);showAnnouncement(app.state.settings);renderPlans();};
 
+ renderPlans();
  sb.auth.onAuthStateChange((event)=>{setTimeout(async()=>{try{await syncProfile();app.renderAll();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
  setInterval(async()=>{try{const was=app.isVip();await syncProfile();if(was&&!app.isVip()||app.activeView==='watch'&&!app.isVip())app.renderAll();}catch{profile=null;app.renderAll();}},15000);setInterval(refreshPublicCatalog,60000);
 })();
