@@ -100,11 +100,32 @@
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        .hero-overlay {
-            background: linear-gradient(to top, #09080C 6%, rgba(9, 8, 12, 0.78) 48%, rgba(9, 8, 12, 0.25) 100%);
+        /* Show the entire uploaded cover, without cropping or dark overlays. */
+        #hero-banner-img {
+            display: block;
+            width: 100%;
+            height: auto;
         }
-        .hero-side-overlay {
-            background: linear-gradient(to right, #09080C 12%, rgba(9, 8, 12, 0.65) 55%, transparent 100%);
+        #hero-banner-img:not([src]), #hero-banner-img[src=""] { display: none; }
+
+        /* Keep the synopsis below the video and the episode selector before comments on mobile. */
+        .watch-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas: "player" "episodes" "comments";
+            gap: 1.5rem;
+            align-items: start;
+        }
+        .watch-main { grid-area: player; min-width: 0; }
+        .watch-episodes { grid-area: episodes; min-width: 0; }
+        .watch-comments { grid-area: comments; min-width: 0; }
+        #watch-series-desc { white-space: pre-wrap; overflow-wrap: anywhere; }
+        @media (min-width: 1024px) {
+            .watch-layout {
+                grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+                grid-template-areas: "player episodes" "comments episodes";
+            }
+            .watch-episodes { align-self: stretch; }
         }
 
         /* Latest episodes: one responsive horizontal row (no wrapping). */
@@ -256,12 +277,10 @@
         <div id="home-loading" role="status" class="text-center py-24 text-luxury-pink">กำลังโหลดข้อมูลเว็บไซต์...</div>
         <div id="view-home" class="block" style="visibility:hidden; position:absolute; width:100%;" aria-busy="true">
             <!-- Hero Banner -->
-            <section class="relative w-full h-[68vh] sm:h-[78vh] flex items-end pb-10 sm:pb-16 overflow-hidden">
-                <img id="hero-banner-img" alt="" class="absolute inset-0 w-full h-full object-cover object-center">
-                <div class="absolute inset-0 hero-overlay"></div>
-                <div class="absolute inset-0 hero-side-overlay hidden md:block"></div>
+            <section class="w-full">
+                <img id="hero-banner-img" alt="ภาพปกเว็บไซต์" decoding="async" fetchpriority="high">
 
-                <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
                     <div class="max-w-2xl space-y-4">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="px-3 py-1 rounded-full bg-luxury-pink/20 border border-luxury-pink/40 text-luxury-pink text-xs font-bold tracking-wider">
@@ -293,7 +312,7 @@
             </section>
 
             <!-- Category Filter Pills -->
-            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 relative z-20 mb-8">
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
                 <div class="bg-luxury-card/90 backdrop-blur-md p-3 rounded-2xl border border-white/10 flex items-center gap-2 overflow-x-auto">
                     <span class="text-xs text-gray-400 font-medium px-2 whitespace-nowrap"><i class="fa-solid fa-layer-group text-luxury-pink mr-1.5"></i>หมวดหมู่:</span>
                     <div id="category-tabs-container" class="flex items-center gap-2">
@@ -368,10 +387,10 @@
             </div>
 
             <!-- Main Player Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                
-                <!-- Left Column: Protected Video Player + Info + Member Comments -->
-                <div class="lg:col-span-2 space-y-6">
+            <div class="watch-layout">
+
+                <!-- Protected Video Player + Series Synopsis -->
+                <div class="watch-main space-y-3 sm:space-y-4">
                     
                     <!-- Protected Video Box -->
                     <div id="protected-video-wrapper" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-luxury-pink/25 shadow-2xl select-none">
@@ -424,23 +443,48 @@
                         </div>
                     </div>
 
-                    <!-- Episode Details Card (No Share Buttons Allowed) -->
-                    <div class="bg-luxury-card p-5 rounded-2xl border border-white/10 space-y-3">
+                    <!-- Series synopsis: shared across every episode -->
+                    <div class="bg-luxury-card p-4 sm:p-5 rounded-2xl border border-white/10 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <span id="watch-series-name" class="text-xs font-bold text-luxury-pink">ชื่อซีรีส์</span>
-                                <span id="watch-uncut-tag" class="hidden px-2.5 py-0.5 rounded-full gold-pink-gradient text-black text-[10px] font-extrabold">
-                                    <i class="fa-solid fa-fire mr-1"></i>UNCUT VERSION
-                                </span>
-                            </div>
+                            <span id="watch-series-category" class="text-xs font-bold text-luxury-pink"></span>
                             <span class="text-xs text-gray-400"><i class="fa-solid fa-ban text-red-400 mr-1"></i>งดแชร์และบันทึกภาพทุกกรณี</span>
                         </div>
-                        <h1 id="watch-episode-title" class="text-xl sm:text-2xl font-bold text-white">ตอนที่ 1</h1>
-                        <p id="watch-episode-desc" class="text-sm text-gray-400 leading-relaxed">รายละเอียดตอน...</p>
+                        <h1 id="watch-series-name" class="text-xl sm:text-2xl font-bold text-white">ชื่อซีรีส์</h1>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="watch-episode-title" class="text-xs text-gray-400">ตอนที่เลือก</span>
+                            <span id="watch-uncut-tag" class="hidden px-2.5 py-0.5 rounded-full gold-pink-gradient text-black text-[10px] font-extrabold">
+                                <i class="fa-solid fa-fire mr-1"></i>UNCUT VERSION
+                            </span>
+                        </div>
+                        <div class="pt-3 border-t border-white/10">
+                            <h2 class="text-sm font-bold text-white mb-2">เรื่องย่อ</h2>
+                            <p id="watch-series-desc" class="text-sm text-gray-300 leading-relaxed">ยังไม่มีเรื่องย่อ</p>
+                        </div>
                     </div>
+                </div>
+
+                <!-- Right Column: Episode Selector (Old & New Episodes) -->
+                <div class="watch-episodes">
+                    <div class="bg-luxury-card rounded-2xl border border-white/10 p-4 sm:p-5 sticky top-24">
+                        <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-list-ul text-luxury-gold"></i>
+                                    <span>เลือกตอนรับชม</span>
+                                </h3>
+                                <p class="text-xs text-gray-400">เลือกดูตอนเก่าๆ และตอนล่าสุดได้ครบทุกตอน</p>
+                            </div>
+                            <span id="episode-total-pill" class="px-2.5 py-1 rounded-lg bg-luxury-surface text-xs font-bold text-luxury-pink border border-luxury-pink/20">0 ตอน</span>
+                        </div>
+
+                        <div id="episode-archive-list" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
+                            <!-- Episode items injected dynamically -->
+                        </div>
+                    </div>
+                </div>
 
                     <!-- MEMBER COMMUNITY COMMENTS SECTION -->
-                    <div class="bg-luxury-card p-5 sm:p-6 rounded-2xl border border-white/10 space-y-6">
+                    <div class="watch-comments bg-luxury-card p-5 sm:p-6 rounded-2xl border border-white/10 space-y-6">
                         <div class="flex items-center justify-between border-b border-white/10 pb-4">
                             <h2 class="text-lg font-bold text-white flex items-center gap-2">
                                 <i class="fa-solid fa-comments text-luxury-pink"></i>
@@ -476,27 +520,6 @@
                             <!-- Comments rendered here -->
                         </div>
                     </div>
-                </div>
-
-                <!-- Right Column: Episode Selector (Old & New Episodes) -->
-                <div class="lg:col-span-1">
-                    <div class="bg-luxury-card rounded-2xl border border-white/10 p-4 sm:p-5 sticky top-24">
-                        <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
-                            <div>
-                                <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                                    <i class="fa-solid fa-list-ul text-luxury-gold"></i>
-                                    <span>เลือกตอนรับชม</span>
-                                </h3>
-                                <p class="text-xs text-gray-400">เลือกดูตอนเก่าๆ และตอนล่าสุดได้ครบทุกตอน</p>
-                            </div>
-                            <span id="episode-total-pill" class="px-2.5 py-1 rounded-lg bg-luxury-surface text-xs font-bold text-luxury-pink border border-luxury-pink/20">0 ตอน</span>
-                        </div>
-
-                        <div id="episode-archive-list" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
-                            <!-- Episode items injected dynamically -->
-                        </div>
-                    </div>
-                </div>
 
             </div>
         </div>
@@ -1494,7 +1517,8 @@
 
             const seriesNameEl = document.getElementById("watch-series-name");
             const epTitleEl = document.getElementById("watch-episode-title");
-            const epDescEl = document.getElementById("watch-episode-desc");
+            const seriesDescEl = document.getElementById("watch-series-desc");
+            const seriesCategoryEl = document.getElementById("watch-series-category");
             const uncutTagEl = document.getElementById("watch-uncut-tag");
             const totalPill = document.getElementById("episode-total-pill");
             const archiveList = document.getElementById("episode-archive-list");
@@ -1504,9 +1528,13 @@
             const videoPlayer = document.getElementById("series-video-player");
             const videoSource = document.getElementById("series-video-source");
 
-            if (seriesNameEl) seriesNameEl.textContent = `${s.title} (${(s.categories || []).join(" · ") || "ไม่จัดหมวดหมู่"})`;
+            if (seriesNameEl) seriesNameEl.textContent = s.title;
+            if (seriesCategoryEl) {
+              seriesCategoryEl.textContent = (s.categories || []).join(" · ");
+              seriesCategoryEl.classList.toggle("hidden", !seriesCategoryEl.textContent);
+            }
             if (epTitleEl) epTitleEl.textContent = ep ? ep.title : "ยังไม่มีตอนในเรื่องนี้";
-            if (epDescEl) epDescEl.textContent = ep?.desc || s.description || "รับชมซีรีส์เฉพาะสมาชิก VIP";
+            if (seriesDescEl) seriesDescEl.textContent = String(s.description || "").trim() || "ยังไม่มีเรื่องย่อ";
             if (uncutTagEl) {
               uncutTagEl.classList.toggle("hidden", !(ep?.isUncut || s.isUncut));
             }
