@@ -430,7 +430,7 @@ previewNewSeriesCoverFromUrl() {
         createEpisode() {
           const seriesId = document.getElementById("adm-ep-series-select")?.value || "";
           const title = (document.getElementById("adm-ep-title-input")?.value || "").trim();
-          const desc = (document.getElementById("adm-ep-desc-input")?.value || "").trim();
+          const desc = ""; // The shared synopsis is stored on the series.
           const videoUrl = (document.getElementById("adm-ep-url-input")?.value || "").trim();
           const isUncut = Boolean(document.getElementById("adm-ep-uncut-check")?.checked);
 
@@ -685,7 +685,11 @@ target.episodes.push({
                     </div>
                   </div>
 
-                  <textarea id="adm-new-series-desc" rows="2" placeholder="เรื่องย่อ" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white"></textarea>
+                  <div>
+                    <label for="adm-new-series-desc" class="block text-xs font-semibold text-gray-300 mb-1">เรื่องย่อซีรีส์</label>
+                    <textarea id="adm-new-series-desc" rows="5" placeholder="กรอกคำอธิบายเนื้อเรื่องของซีรีส์" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white"></textarea>
+                    <p class="mt-1 text-[11px] text-gray-400">แสดงใต้คลิปทุกตอนของเรื่องนี้ กรอกเพียงครั้งเดียว</p>
+                  </div>
                   <label class="flex items-center gap-2 text-xs text-luxury-gold font-semibold">
                     <input id="adm-new-series-uncut" type="checkbox" /> จัดอยู่ในโซนฉากอันคัท (UNCUT)
                   </label>
@@ -696,7 +700,7 @@ target.episodes.push({
                   <h3 class="text-sm font-bold text-luxury-gold">ลงคลิป / ตอนใหม่ (เลือกว่าเป็น UNCUT ได้)</h3>
                   <select id="adm-ep-series-select" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white">${seriesOpts || '<option value="">ยังไม่มีซีรีส์</option>'}</select>
                   <input id="adm-ep-title-input" type="text" placeholder="ชื่อตอน เช่น ตอนที่ 3 (UNCUT)" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
-                  <input id="adm-ep-desc-input" type="text" placeholder="คำอธิบายตอน" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  <p class="text-[11px] text-gray-400">เรื่องย่อจะดึงจากข้อมูลซีรีส์โดยอัตโนมัติ ไม่ต้องกรอกซ้ำในแต่ละตอน</p>
                   <input id="adm-ep-url-input" type="text" value="" placeholder="Bunny Video ID / Embed URL หรือ Google Drive" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
                   <label class="flex items-center gap-2 text-xs text-luxury-pink font-semibold">
                     <input id="adm-ep-uncut-check" type="checkbox" /> แยกคลิปนี้ไปอยู่โซนฉากอันคัท (UNCUT)
@@ -781,9 +785,10 @@ target.episodes.push({
                 <!-- Hero Page Cover Editor -->
                 <div class="p-4 rounded-xl bg-luxury-surface border border-luxury-pink/30 space-y-3">
                   <div class="text-sm font-bold text-white"><i class="fa-solid fa-panorama text-luxury-gold mr-1.5"></i>รูปหน้าปกเพจหลัก (Hero Cover)</div>
+                  <p class="text-[11px] text-gray-400">แนะนำขนาด 1920 × 1080 พิกเซล (16:9) ภาพจะแสดงเต็มความกว้างตามสัดส่วนจริง ไม่มีเงาดำทับ</p>
                   <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                     <div class="md:col-span-1">
-                      <img id="adm-hero-poster-preview" src="${this.escapeHTML(posterUrl)}" alt="ตัวอย่างหน้าปกเพจ" class="w-full h-32 object-cover rounded-xl border border-white/15 bg-black" />
+                      <img id="adm-hero-poster-preview" src="${this.escapeHTML(posterUrl)}" alt="ตัวอย่างหน้าปกเพจ" class="block w-full h-auto rounded-xl border border-white/15" />
                     </div>
                     <div class="md:col-span-2 space-y-2.5">
                       <div>
@@ -1202,14 +1207,14 @@ if (!app || !client) {
       const old=document.getElementById('edit-series-dialog');if(old)old.remove();
       const d=document.createElement('dialog');d.id='edit-series-dialog';d.className='fixed inset-0 m-auto w-[94vw] max-w-lg max-h-[90dvh] overflow-auto bg-luxury-card text-white border border-luxury-pink/40 rounded-2xl p-5 backdrop:bg-black/80';
       const esc=app.escapeHTML.bind(app);
-      d.innerHTML=`<form class="space-y-4"><h2 class="font-bold text-luxury-pink">แก้ไขข้อมูลซีรีส์</h2><label class="block text-xs text-gray-300">ชื่อเรื่อง<input name="title" required value="${esc(s.title)}" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1"></label><label class="block text-xs text-gray-300">เรื่องย่อ<textarea name="desc" rows="3" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1">${esc(s.description)}</textarea></label><div><p class="text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${app.state.categories.map(c=>`<label class="flex items-center gap-2 text-xs bg-white/5 p-2 rounded-lg"><input type="checkbox" name="category" value="${esc(c)}" ${(s.categories||[]).includes(c)?'checked':''}>${esc(c)}</label>`).join('')||'<p class="text-sm text-gray-400">ยังไม่มีหมวดหมู่</p>'}</div></div><div class="flex justify-end gap-2"><button type="button" class="cancel bg-white/10 rounded-lg px-4 py-2 text-sm">ยกเลิก</button><button type="submit" class="gold-pink-gradient rounded-lg px-4 py-2 font-bold text-black text-sm">บันทึก</button></div></form>`;
+      d.innerHTML=`<form class="space-y-4"><h2 class="font-bold text-luxury-pink">แก้ไขข้อมูลซีรีส์</h2><label class="block text-xs text-gray-300">ชื่อเรื่อง<input name="title" required value="${esc(s.title)}" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1"></label><label class="block text-xs text-gray-300">เรื่องย่อซีรีส์ (แสดงใต้คลิปทุกตอน)<textarea name="desc" rows="6" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1">${esc(s.description)}</textarea></label><div><p class="text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${app.state.categories.map(c=>`<label class="flex items-center gap-2 text-xs bg-white/5 p-2 rounded-lg"><input type="checkbox" name="category" value="${esc(c)}" ${(s.categories||[]).includes(c)?'checked':''}>${esc(c)}</label>`).join('')||'<p class="text-sm text-gray-400">ยังไม่มีหมวดหมู่</p>'}</div></div><div class="flex justify-end gap-2"><button type="button" class="cancel bg-white/10 rounded-lg px-4 py-2 text-sm">ยกเลิก</button><button type="submit" class="gold-pink-gradient rounded-lg px-4 py-2 font-bold text-black text-sm">บันทึก</button></div></form>`;
       d.querySelector('.cancel').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());
       d.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const title=String(f.get('title')).trim();if(!title)return;const categories=f.getAll('category');const description=String(f.get('desc')).trim();d.close();return writeContent(async()=>{const {error}=await client.from('series').update({title,description,category:categories[0]||null,category_names:categories}).eq('id',id).select('id').single();if(error)throw error;});};
       document.body.append(d);d.showModal();
     };
     app.deleteSeries = id => {if(!confirm('ลบเรื่องนี้?'))return;return writeContent(async()=>{const {error}=await client.from('series').delete().eq('id',id).select('id').single();if(error)throw error;});};
     app.createEpisode = () => writeContent(async()=>{
-      const seriesId=val('adm-ep-series-select'),title=val('adm-ep-title-input'),desc=val('adm-ep-desc-input');
+      const seriesId=val('adm-ep-series-select'),title=val('adm-ep-title-input'),desc='';
       if(!seriesId||!title)throw new Error('กรุณาเลือกเรื่องและกรอกชื่อตอน');
       const raw=val('adm-ep-url-input');
       const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
