@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบหลังบ้าน - แล้วแต่มุมมอง (Laew Tae Mum Mong)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Prompt', 'sans-serif'] },
+          colors: {
+            luxury: {
+              bg: '#180b1c',
+              card: '#121017',
+              surface: '#26112b',
+              pink: '#F4A6B8',
+              gold: '#E5C158'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #180b1c;
+      background-image: radial-gradient(circle at top, rgba(236, 72, 153, 0.16), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(168, 85, 247, 0.14), transparent 50%);
+    }
+    .gold-pink-gradient {
+      background: linear-gradient(135deg, #F4A6B8 0%, #E5C158 100%);
+    }
+    .gold-pink-text {
+      background: linear-gradient(135deg, #F4A6B8 15%, #E5C158 85%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    #appearance-form [hidden]{display:none!important}
+  </style>
+</head>
+<body class="min-h-screen text-gray-100 font-sans antialiased pb-16">
+  <div id="admin-toast" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <header class="sticky top-0 z-40 bg-[#121017]/95 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:h-16 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl gold-pink-gradient flex items-center justify-center text-black font-bold flex-shrink-0">
+          <i class="fa-solid fa-crown"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-lg font-bold gold-pink-text leading-tight">ระบบหลังบ้าน • แล้วแต่มุมมอง</h1>
+          <p class="text-[10px] sm:text-[11px] text-gray-400">จัดการปกซีรีส์ โปรโมชั่น คลิป UNCUT หมวดหมู่ และสลิป</p>
+        </div>
+      </div>
+      <a href="./index.html" class="px-3 py-2 rounded-xl bg-luxury-surface hover:bg-white/10 border border-white/15 text-xs font-medium text-gray-200 transition-colors">
+        <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-luxury-pink"></i>ไปหน้าเว็บหลัก
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+    <!-- Responsive Tabs (Mobile & Tablet Friendly) -->
+    <div class="flex gap-2 overflow-x-auto pb-1.5">
+      <button type="button" onclick="adminApp.setTab('slips')" id="tab-slips" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold gold-pink-gradient text-black whitespace-nowrap">
+        <i class="fa-solid fa-receipt mr-1.5"></i>ตรวจเช็กสลิป (<span id="pending-slips-count">0</span>)
+      </button>
+      <button type="button" onclick="adminApp.setTab('series')" id="tab-series" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-video mr-1.5"></i>ลงคลิป / ปกเรื่อง & UNCUT
+      </button>
+      <button type="button" onclick="adminApp.setTab('categories')" id="tab-categories" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-folder-tree mr-1.5"></i>จัดการหมวดหมู่
+      </button>
+      <button type="button" onclick="adminApp.setTab('plans')" id="tab-plans" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-crown mr-1.5"></i>แพ็กเกจ VIP
+      </button>
+      <button type="button" onclick="adminApp.setTab('settings')" id="tab-settings" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-tags mr-1.5"></i>โปรโมชั่น & หน้าปกเพจ
+      </button>
+      <button type="button" onclick="adminApp.setTab('appearance')" id="tab-appearance" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>ตกแต่งเว็บ &amp; Intro
+      </button>
+      <button type="button" onclick="adminApp.setTab('members')" id="tab-members" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-users-gear mr-1.5"></i>สมาชิก & ตัดรอบ
+      </button>
+    </div>
+
+    <div id="admin-panel-container" class="bg-luxury-card border border-white/10 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-5"></div>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "laew_tae_mum_mong_test_db_v2";
+      const DEFAULT_CATEGORIES = [
+        "โรแมนติกดราม่า",
+        "ซีรี่ย์แนวตั้ง",
+        "มาเฟีย/ออฟฟิศ",
+        "ลี้ลับ/สยองขวัญ"
+      ];
+
+      const defaultState = {
+        currentUser: null,
+        categories: [],
+        users: [],
+        slips: [],
+        series: [],
+        comments: {},
+        settings: {
+          siteName: "แล้วแต่มุมมอง",
+          pricePerMonth: 99,
+          promoActive: false,
+          promoTitle: "โปรโมชั่นเปิดเว็บใหม่",
+          promoPrice: 59,
+          promoNote: "ราคาพิเศษช่วงเปิดตัว",
+          bankInfo: "ธนาคารกสิกรไทย / พร้อมเพย์: 084-8-59754-6",
+          accountName: "วรณัน สถาปิตานนท์",
+          announcement: 'ยินดีต้อนรับสู่ช่อง "แล้วแต่มุมมอง" — สมัครสมาชิก VIP เพียง 99฿/เดือน รับชมซีรีส์ครบทุกตอน พร้อมฉาก UNCUT สุดพิเศษ!',
+          heroTitle: "แล้วแต่มุมมอง: ปมรักใต้เงาจันทร์",
+          heroSubtitle: "เรื่องราวความรักและความลับที่ซ่อนอยู่เบื้องหลังสายตาของคนสองคน เมื่อความจริงขึ้นอยู่กับมุมมองของแต่ละฝ่าย รับชมครบทุกตอนพร้อมฉาก UNCUT เฉพาะสมาชิกช่องแล้วแต่มุมมองเท่านั้น",
+          heroPoster: "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=1920&q=80"
+        }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          const mergedCategories = Array.isArray(parsed.categories)
+            ? parsed.categories
+            : [];
+          return {
+            ...structuredClone(defaultState),
+            ...parsed,
+            categories: mergedCategories,
+            settings: { ...structuredClone(defaultState.settings), ...(parsed.settings || {}) }
+          };
+        } catch (e) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          alert("พื้นที่เก็บข้อมูลในเบราว์เซอร์เต็ม แนะนำให้ใช้ลิงก์รูปภาพ (URL) หรือรูปขนาดเล็กลง");
+        }
+      }
+
+      function compressImageFile(file, maxWidth = 800, quality = 0.8) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement("canvas");
+              const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.onerror = () => resolve(ev.target.result || "");
+            img.src = ev.target.result || "";
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function isVipActive(user) {
+        if (!user || !user.isVip) return false;
+        if (!user.vipExpiresAt) return true;
+        return Date.now() < Number(user.vipExpiresAt);
+      }
+
+      class AdminPortal {
+        constructor() {
+          this.state = loadState();
+          this.tab = "slips";
+          this.seriesFilter = "all"; // 'all' | 'uncut'
+        }
+
+        escapeHTML(str) {
+          if (!str) return "";
+          return String(str).replace(/[&<>'"]/g, (m) => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+          }[m]));
+        }
+
+        toast(msg, type = "info") {
+          const box = document.getElementById("admin-toast");
+          if (!box) return;
+          const colors = {
+            success: "bg-emerald-700 border-emerald-400 text-white",
+            error: "bg-red-600 border-red-400 text-white",
+            info: "bg-luxury-surface border-luxury-gold/50 text-white"
+          };
+          const el = document.createElement("div");
+          el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl ${colors[type] || colors.info}`;
+          el.textContent = msg;
+          box.appendChild(el);
+          setTimeout(() => el.remove(), 3200);
+        }
+
+        setTab(tabKey) {
+          this.tab = tabKey;
+          const keys = ["slips", "series", "categories", "plans", "settings", "appearance", "members"];
+          keys.forEach((k) => {
+            const btn = document.getElementById("tab-" + k);
+            if (!btn) return;
+            btn.className =
+              k === tabKey
+                ? "px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold gold-pink-gradient text-black whitespace-nowrap"
+                : "px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap";
+          });
+          this.render();
+        }
+
+        setSeriesFilter(mode) {
+          this.seriesFilter = mode === "uncut" ? "uncut" : "all";
+          this.render();
+        }
+
+        addCustomCategory() {
+          const input = document.getElementById("adm-new-category-name");
+          const name = (input?.value || "").trim();
+          if (!name) {
+            this.toast("กรุณากรอกชื่อหมวดหมู่ใหม่", "error");
+            return;
+          }
+          if (name === "ทั้งหมด" || name === "ฉากอันคัท" || this.state.categories.includes(name)) {
+            this.toast("มีหมวดหมู่นี้อยู่แล้ว", "error");
+            return;
+          }
+          this.state.categories.push(name);
+          saveState(this.state);
+          this.render();
+          this.toast(`เพิ่มหมวดหมู่ "${name}" เรียบร้อยแล้ว`, "success");
+        }
+
+        deleteCustomCategory(catName) {
+          this.state.categories = this.state.categories.filter((c) => c !== catName);
+          saveState(this.state);
+          this.render();
+          this.toast(`ลบหมวดหมู่ "${catName}" แล้ว`, "info");
+        }
+
+        async handleSeriesCoverFile(event) {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          try {
+            const dataUrl = await compressImageFile(file, 720, 0.82);
+            const publicUrl = window.uploadAdminImage
+              ? await window.uploadAdminImage(dataUrl, `series/new-${Date.now()}.jpg`)
+              : dataUrl;
+            const urlInput = document.getElementById("adm-new-series-poster");
+            const previewImg = document.getElementById("adm-new-series-poster-preview");
+            if (urlInput) urlInput.value = publicUrl;
+            if (previewImg) previewImg.src = publicUrl;
+            this.toast("แนบรูปปกซีรีส์เรียบร้อยแล้ว", "success");
+          } catch (err) {
+            console.error("อัปโหลดรูปปกไม่สำเร็จ:", err);
+            this.toast("อัปโหลดรูปไม่สำเร็จ: " + (err.message || ""), "error");
+          }
+        }
+
+previewNewSeriesCoverFromUrl() {
+  const urlInput = document.getElementById("adm-new-series-poster");
+  const previewImg = document.getElementById("adm-new-series-poster-preview");
+  if (urlInput && previewImg && urlInput.value.trim()) {
+    previewImg.src = urlInput.value.trim();
+  }
+}
+     async updateExistingSeriesCoverFile(seriesId, event) {
+  const file = event.target && event.target.files ? event.target.files[0] : null;
+  if (!file) return;
+  const target = this.state.series.find((s) => s.id === seriesId);
+  if (!target) return;
+  try {
+    const dataUrl = await compressImageFile(file, 720, 0.82);
+    const publicUrl = window.uploadAdminImage
+      ? await window.uploadAdminImage(dataUrl, `series/${seriesId}-${Date.now()}.jpg`)
+      : dataUrl;
+    const { error } = await window.sb.from("series").update({ poster_url: publicUrl }).eq("id", seriesId).select("id").single();
+    if (error) throw error;
+    target.poster = publicUrl;
+    saveState(this.state);
+    this.render();
+    this.toast(`อัปเดตรูปปกเรื่อง "${target.title}" และซิงก์ขึ้นระบบกลางแล้ว`, "success");
+  } catch (err) {
+    console.error("อัปเดตรูปปกไม่สำเร็จ:", err);
+    this.toast("อัปเดตรูปปกไม่สำเร็จ: " + (err.message || ""), "error");
+  }
+}
+        async handleHeroCoverFile(event) {
+          const file = event?.target?.files?.[0];
+          if (!file) return;
+          if (!file.type || !file.type.startsWith("image/")) {
+            this.toast("กรุณาเลือกไฟล์รูปภาพเท่านั้น", "error");
+            event.target.value = "";
+            return;
+          }
+          try {
+            const dataUrl = await compressImageFile(file, 1600, 0.84);
+            if (!dataUrl) throw new Error("อ่านไฟล์รูปภาพไม่สำเร็จ");
+            if (typeof window.uploadAdminImage !== "function") {
+              throw new Error("ระบบอัปโหลดรูปยังไม่พร้อม กรุณารีเฟรชหน้าเว็บ");
+            }
+            const publicUrl = await window.uploadAdminImage(dataUrl, `site/hero-${Date.now()}.jpg`);
+            const urlInput = document.getElementById("adm-set-hero-poster");
+            const previewImg = document.getElementById("adm-hero-poster-preview");
+            if (urlInput) urlInput.value = publicUrl;
+            if (previewImg) previewImg.src = publicUrl;
+            this.toast("อัปโหลดรูปหน้าปกแล้ว กรุณากดปุ่มบันทึกโปรโมชั่นและหน้าปกเพจทั้งหมด", "success");
+          } catch (err) {
+            console.error("อัปโหลดรูปหน้าปกไม่สำเร็จ:", err);
+            this.toast("อัปโหลดรูปหน้าปกไม่สำเร็จ: " + (err?.message || "ไม่ทราบสาเหตุ"), "error");
+          } finally {
+            if (event?.target) event.target.value = "";
+          }
+        }
+
+       previewHeroPosterFromUrl() {
+          const urlInput = document.getElementById("adm-set-hero-poster");
+          const previewImg = document.getElementById("adm-hero-poster-preview");
+          if (urlInput && previewImg && urlInput.value.trim()) {
+            previewImg.src = urlInput.value.trim();
+          }
+        }
+
+        applyPromoPreset(title, price, note) {
+          const activeChk = document.getElementById("adm-set-promo-active");
+          const titleInput = document.getElementById("adm-set-promo-title");
+          const priceInput = document.getElementById("adm-set-promo-price");
+          const noteInput = document.getElementById("adm-set-promo-note");
+          if (activeChk) activeChk.checked = true;
+          if (titleInput) titleInput.value = title;
+          if (priceInput) priceInput.value = price;
+          if (noteInput) noteInput.value = note;
+          this.toast(`เลือกแคมเปญ "${title}" แล้ว กดบันทึกด้านล่างเพื่อเปิดใช้งาน`, "info");
+        }
+
+        syncUserVipEverywhere(userId, email, isVip, expiresAt) {
+          this.state.users.forEach((u) => {
+            if ((userId && u.id === userId) || (email && email !== "-" && u.email === email)) {
+              u.isVip = isVip;
+              u.vipExpiresAt = expiresAt;
+            }
+          });
+          if (
+            this.state.currentUser &&
+            ((userId && this.state.currentUser.id === userId) ||
+              (email && email !== "-" && this.state.currentUser.email === email))
+          ) {
+            this.state.currentUser.isVip = isVip;
+            this.state.currentUser.vipExpiresAt = expiresAt;
+          }
+        }
+
+        approveSlip(slipId, days = 30) {
+          const slip = this.state.slips.find((s) => s.id === slipId);
+          if (!slip) return;
+          slip.status = "approved";
+          const expiresAt = Date.now() + Number(days || 30) * 24 * 60 * 60 * 1000;
+          this.syncUserVipEverywhere(slip.userId, slip.userEmail, true, expiresAt);
+          saveState(this.state);
+          this.render();
+          this.toast("อนุมัติสิทธิ์ VIP 30 วันเรียบร้อยแล้ว", "success");
+        }
+
+        rejectSlip(slipId) {
+          const slip = this.state.slips.find((s) => s.id === slipId);
+          if (!slip) return;
+          slip.status = "rejected";
+          saveState(this.state);
+          this.render();
+          this.toast("ปฏิเสธสลิปเรียบร้อยแล้ว", "info");
+        }
+
+        toggleMemberVip(userId) {
+          const user = this.state.users.find((u) => u.id === userId);
+          if (!user) return;
+          const nextVip = !isVipActive(user);
+          const expiresAt = nextVip ? Date.now() + 30 * 24 * 60 * 60 * 1000 : null;
+          user.isVip = nextVip;
+          user.vipExpiresAt = expiresAt;
+          if (this.state.currentUser && this.state.currentUser.id === user.id) {
+            this.state.currentUser.isVip = nextVip;
+            this.state.currentUser.vipExpiresAt = expiresAt;
+          }
+          saveState(this.state);
+          this.render();
+          this.toast(nextVip ? "เปิดสิทธิ์ VIP 30 วันแล้ว" : "ตัดสิทธิ์ VIP เรียบร้อยแล้ว", "info");
+        }
+
+        createSeries() {
+          const title = (document.getElementById("adm-new-series-title")?.value || "").trim();
+          const category = document.getElementById("adm-new-series-cat")?.value || this.state.categories[0] || "";
+          const isUncut = Boolean(document.getElementById("adm-new-series-uncut")?.checked);
+          const poster = (document.getElementById("adm-new-series-poster")?.value || "").trim();
+          const description = (document.getElementById("adm-new-series-desc")?.value || "").trim();
+
+          if (!title) {
+            this.toast("กรุณากรอกชื่อซีรีส์", "error");
+            return;
+          }
+
+          this.state.series.unshift({
+            id: "s_" + Date.now(),
+            title,
+            category,
+            isUncut,
+            poster,
+            description,
+            episodes: []
+          });
+          saveState(this.state);
+          this.render();
+          this.toast("เพิ่มซีรีส์ใหม่พร้อมรูปปกเรียบร้อยแล้ว", "success");
+        }
+
+        createEpisode() {
+          const seriesId = document.getElementById("adm-ep-series-select")?.value || "";
+          const title = (document.getElementById("adm-ep-title-input")?.value || "").trim();
+          const desc = ""; // The shared synopsis is stored on the series.
+          const videoUrl = (document.getElementById("adm-ep-url-input")?.value || "").trim();
+          const isUncut = Boolean(document.getElementById("adm-ep-uncut-check")?.checked);
+
+          const target = this.state.series.find((s) => s.id === seriesId);
+          if (!target) {
+            this.toast("กรุณาเลือกซีรีส์ก่อน", "error");
+            return;
+          }
+          if (!title) {
+            this.toast("กรุณากรอกชื่อตอน", "error");
+            return;
+          }
+
+target.episodes.push({
+  id: crypto.randomUUID(),
+  num: (target.episodes?.length || 0) + 1,
+  title,
+  desc,
+  videoUrl,
+  isUncut
+});
+          saveState(this.state);
+          this.render();
+          this.toast(isUncut ? "เพิ่มคลิป UNCUT เรียบร้อยแล้ว" : "เพิ่มตอนใหม่เรียบร้อยแล้ว", "success");
+        }
+
+        toggleEpisodeUncut(seriesId, episodeId) {
+          const target = this.state.series.find((s) => s.id === seriesId);
+          if (!target) return;
+          const ep = (target.episodes || []).find((e) => e.id === episodeId);
+          if (!ep) return;
+          ep.isUncut = !ep.isUncut;
+          saveState(this.state);
+          this.render();
+          this.toast(ep.isUncut ? "ย้ายตอนนี้เข้าโซน UNCUT แล้ว" : "ตั้งเป็นตอนปกติแล้ว", "info");
+        }
+
+        deleteSeries(seriesId) {
+          this.state.series = this.state.series.filter((s) => s.id !== seriesId);
+          saveState(this.state);
+          this.render();
+          this.toast("ลบซีรีส์เรียบร้อยแล้ว", "info");
+        }
+
+        deleteEpisode(seriesId, episodeId) {
+          const target = this.state.series.find((s) => s.id === seriesId);
+          if (!target) return;
+          target.episodes = (target.episodes || []).filter((e) => e.id !== episodeId);
+          saveState(this.state);
+          this.render();
+          this.toast("ลบตอนนี้เรียบร้อยแล้ว", "info");
+        }
+
+        saveSettings() {
+          const regularPrice = Number(document.getElementById("adm-set-price")?.value || 99);
+          const promoActive = Boolean(document.getElementById("adm-set-promo-active")?.checked);
+          const promoTitle = (document.getElementById("adm-set-promo-title")?.value || "โปรโมชั่นราคาพิเศษ").trim();
+          const promoPrice = Number(document.getElementById("adm-set-promo-price")?.value || 59);
+          const promoNote = (document.getElementById("adm-set-promo-note")?.value || "").trim();
+
+          this.state.settings = {
+            ...this.state.settings,
+            siteName: (document.getElementById("adm-set-sitename")?.value || "แล้วแต่มุมมอง").trim(),
+            pricePerMonth: regularPrice,
+            promoActive,
+            promoTitle,
+            promoPrice,
+            promoNote,
+            bankInfo: (document.getElementById("adm-set-bank")?.value || "").trim(),
+            accountName: (document.getElementById("adm-set-accname")?.value || "").trim(),
+            announcement: (document.getElementById("adm-set-ann")?.value || "").trim(),
+            heroTitle: (document.getElementById("adm-set-hero-title")?.value || "").trim(),
+            heroSubtitle: (document.getElementById("adm-set-hero-sub")?.value || "").trim(),
+            heroPoster: (document.getElementById("adm-set-hero-poster")?.value || "").trim()
+          };
+          saveState(this.state);
+          this.render();
+          this.toast(
+            promoActive
+              ? `บันทึกโปรโมชั่น "${promoTitle}" ราคา ${promoPrice}฿ เรียบร้อยแล้ว`
+              : "บันทึกการตั้งค่าและหน้าปกเพจเรียบร้อยแล้ว",
+            "success"
+          );
+        }
+
+        render() {
+          const pendingCount = this.state.slips.filter((s) => s.status === "pending").length;
+          const badge = document.getElementById("pending-slips-count");
+          if (badge) badge.textContent = pendingCount;
+
+          const container = document.getElementById("admin-panel-container");
+          if (!container) return;
+
+          if (this.tab === "slips") {
+            const items = this.state.slips
+              .map((s) => {
+                const statusColor =
+                  s.status === "approved"
+                    ? "text-emerald-400"
+                    : s.status === "rejected"
+                    ? "text-red-400"
+                    : "text-amber-300";
+                return `
+                  <div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-white text-sm">${this.escapeHTML(s.userName)} <span class="text-xs font-normal text-gray-400">(${this.escapeHTML(s.userEmail || "-")})</span></div>
+                        <div class="text-xs text-gray-300 mt-1">เวลาโอน: <strong>${this.escapeHTML(s.transferTime || "-")}</strong> • เลขท้าย 4 ตัว: <strong>${this.escapeHTML(s.lastDigits || "-")}</strong></div>
+                        <div class="text-xs mt-1">สถานะ: <span class="font-semibold ${statusColor}">${this.escapeHTML(s.status)}</span></div>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-400">ตรวจสลิปอัตโนมัติ</span>
+                        <button type="button" onclick="adminApp.rejectSlip('${s.id}')" class="px-3 py-2 rounded-lg bg-red-600/80 hover:bg-red-500 text-white text-xs font-semibold">ปฏิเสธ</button>
+                      </div>
+                    </div>
+                    ${
+                      s.slipDataUrl
+                        ? `<div class="pt-1"><img src="${s.slipDataUrl}" alt="สลิปโอนเงิน" class="max-h-48 rounded-lg border border-white/15 object-contain bg-black/40 p-1"></div>`
+                        : ""
+                    }
+                  </div>`;
+              })
+              .join("");
+
+            container.innerHTML = `
+              <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 class="text-base font-bold text-white">รายการแจ้งโอนเงินสมัครสมาชิก VIP</h2>
+                <span class="text-xs text-gray-400">แสดงผลจากระบบตรวจสอบสลิปอัตโนมัติ</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${items || `<div class="col-span-full p-6 text-center text-xs text-gray-400">ยังไม่มีรายการสลิป</div>`}</div>
+            `;
+          } else if (this.tab === "categories") {
+            const catCards = this.state.categories.map((cat, idx) => {
+              const count = this.state.series.filter(s => (s.categories || []).includes(cat)).length;
+              return `<div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
+                <div class="flex items-center justify-between gap-2"><span class="text-sm font-bold text-white break-all"><i class="fa-solid fa-tag text-luxury-pink mr-2"></i>${this.escapeHTML(cat)}</span><span class="text-xs text-gray-400 shrink-0">${count} เรื่อง</span></div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="adminApp.renameCategory(${idx})" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-luxury-pink text-xs"><i class="fa-solid fa-pen mr-1"></i>แก้ไขชื่อ</button>
+                  <button type="button" onclick="adminApp.deleteCategoryAt(${idx})" class="px-3 py-2 rounded-lg bg-red-600/20 hover:bg-red-600/40 text-red-300 text-xs">ลบหมวดหมู่</button>
+                </div>
+              </div>`;
+            }).join("");
+            container.innerHTML = `
+              <div class="space-y-4">
+                <div class="border-b border-white/10 pb-3">
+                  <h2 class="text-base font-bold text-luxury-pink">สร้างและจัดการหมวดหมู่บนหน้าเพจ</h2>
+                  <p class="text-xs text-gray-400 mt-0.5">เพิ่มหรือแก้ไขชื่อหมวดหมู่ได้ทุกหมวด รวมถึงหมวดเดิม การลบหมวดจะไม่ลบเรื่องหรือตอน</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                  <input id="adm-new-category-name" type="text" placeholder="พิมพ์ชื่อหมวดหมู่ใหม่ เช่น ซีรีส์มาเฟีย, ตอนพิเศษ, ย้อนยุค..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-luxury-pink" />
+                  <button type="button" onclick="adminApp.addCustomCategory()" class="px-5 py-2.5 rounded-xl gold-pink-gradient text-black font-bold text-xs sm:text-sm whitespace-nowrap">
+                    <i class="fa-solid fa-plus mr-1.5"></i>เพิ่มหมวดหมู่
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  ${catCards || '<div class="col-span-full text-xs text-gray-400 text-center py-6">ยังไม่มีหมวดหมู่</div>'}
+                </div>
+              </div>
+            `;
+          } else if (this.tab === "plans") {
+            const st = this.state.settings || {};
+            const options = st.membershipOptions || {};
+            const cards = [["day","รายวัน",1],["week","รายสัปดาห์",7]].map(([key,name,days]) => {
+              const plan = options[key] || {};
+              return `<div class="bg-luxury-surface border border-white/10 rounded-2xl p-4 space-y-3">
+                <div class="flex justify-between items-center"><h3 class="font-bold text-white">${name}</h3><span class="text-xs text-luxury-gold">${days} วัน</span></div>
+                <label class="block text-xs text-gray-300">ราคา (บาท)<input id="plan-${key}-price" type="number" min="1" max="100000" step="0.01" value="${this.escapeHTML(plan.price || '')}" placeholder="กำหนดราคา" class="block w-full mt-1 rounded-lg bg-black/40 border border-white/15 px-3 py-2 text-sm text-white"></label>
+                <label class="flex items-center gap-2 text-xs text-gray-200"><input id="plan-${key}-active" type="checkbox" ${plan.active === true ? "checked" : ""}> ตั้งค่าให้เปิดขายเมื่อระบบตรวจสลิปรองรับ</label>
+                <p class="text-xs ${st.multiPlanCheckoutReady === true && plan.active === true ? 'text-emerald-300' : 'text-amber-300'}">${st.multiPlanCheckoutReady === true && plan.active === true ? 'เปิดขาย' : 'ยังไม่เปิดรับชำระเงิน'}</p>
+              </div>`;
+            }).join("");
+            container.innerHTML = `<div class="space-y-4">
+              <div class="border-b border-white/10 pb-3"><h2 class="font-bold text-luxury-pink">จัดการแพ็กเกจสมาชิก VIP</h2><p class="text-xs text-gray-400 mt-1">สมาชิกทุกแพ็กเกจรับชมซีรีส์และฉาก UNCUT ได้ตามระยะเวลาสิทธิ์</p></div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${cards}
+                <div class="bg-luxury-surface border border-luxury-pink/40 rounded-2xl p-4 space-y-3"><div class="flex justify-between"><h3 class="font-bold text-white">รายเดือน</h3><span class="text-xs text-luxury-gold">30 วัน</span></div>
+                <label class="block text-xs text-gray-300">ราคาปกติ (บาท)<input id="plan-month-price" type="number" min="1" max="100000" step="0.01" value="${this.escapeHTML(st.pricePerMonth || 99)}" class="block w-full mt-1 rounded-lg bg-black/40 border border-white/15 px-3 py-2 text-sm text-white"></label>
+                <p class="text-xs text-gray-400">${st.promoActive ? 'โปรโมชั่นรายเดือน: ' + this.escapeHTML(st.promoPrice) + ' บาท' : 'ยังไม่เปิดโปรโมชั่น'}</p>
+                <button type="button" onclick="adminApp.setTab('settings')" class="text-xs text-luxury-pink underline">ตั้งค่าโปรโมชั่นรายเดือน</button></div>
+              </div>
+              ${st.multiPlanCheckoutReady === true ? '' : '<p class="text-xs leading-relaxed rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-amber-200">ระบบตรวจสลิปเดิมรองรับรายเดือนเท่านั้น ต้องอัปเดตและทดสอบ Edge Function verify-slip ก่อนจึงเปิดขายรายวัน/รายสัปดาห์ได้ ปัจจุบันรายเดือนยังใช้งานตามเดิม</p>'}
+              <button type="button" onclick="adminApp.savePlans()" class="gold-pink-gradient text-black font-bold text-sm px-5 py-3 rounded-xl">บันทึกแพ็กเกจ</button>
+            </div>`;
+          } else if (this.tab === "series") {
+            const catOpts = this.state.categories.map(c => `<label class="flex items-center gap-2 text-xs text-gray-200 bg-black/30 rounded-lg p-2 border border-white/10"><input type="checkbox" name="new-series-category" value="${this.escapeHTML(c)}">${this.escapeHTML(c)}</label>`).join("");
+
+            const seriesOpts = this.state.series
+              .map((s) => `<option value="${s.id}">${this.escapeHTML(s.title)}</option>`)
+              .join("");
+
+            const defaultSeriesCover = "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80";
+
+            const filteredSeries = this.seriesFilter === "uncut"
+              ? this.state.series.filter((s) => s.isUncut || (s.episodes || []).some((e) => e.isUncut))
+              : this.state.series;
+
+            const listHtml = filteredSeries
+              .map((s) => {
+                const coverSrc = s.poster || defaultSeriesCover;
+                const epsHtml = (s.episodes || [])
+                  .map(
+                    (ep) => `
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-black/30 px-3 py-2 rounded-lg border border-white/5">
+                      <span class="text-gray-200 truncate">${this.escapeHTML(ep.title)} ${ep.isUncut ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-luxury-pink/20 text-luxury-pink font-bold text-[10px]">🔥 UNCUT</span>' : ""}</span>
+                      <div class="flex items-center gap-2">
+                        <button type="button" onclick="adminApp.toggleEpisodeUncut('${s.id}', '${ep.id}')" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] text-luxury-gold">
+                          ${ep.isUncut ? "ตั้งเป็นตอนปกติ" : "แยกเป็น UNCUT"}
+                        </button>
+                        <button type="button" onclick="adminApp.deleteEpisode('${s.id}', '${ep.id}')" class="text-red-400 hover:text-red-300 text-[11px] px-1">ลบตอน</button>
+                      </div>
+                    </div>`
+                  )
+                  .join("");
+
+                return `
+                  <div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="flex items-center gap-3">
+                        <img src="${this.escapeHTML(coverSrc)}" alt="${this.escapeHTML(s.title)}" class="w-14 h-20 rounded-lg object-cover border border-white/15 bg-black flex-shrink-0" />
+                        <div>
+                          <div class="font-bold text-white text-sm">${this.escapeHTML(s.title)}</div>
+                          <div class="text-xs text-gray-400 mt-0.5">หมวด: ${this.escapeHTML((s.categories || []).join(" · ") || "ไม่จัดหมวดหมู่")} ${s.isUncut ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-luxury-pink/20 text-luxury-pink text-[10px] font-bold">UNCUT</span>' : ""}</div>
+                          <label class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] text-luxury-pink cursor-pointer">
+                            <i class="fa-solid fa-camera"></i>
+                            <span>เปลี่ยนรูปปกเรื่อง</span>
+                            <input type="file" accept="image/*" onchange="adminApp.updateExistingSeriesCoverFile('${s.id}', event)" class="hidden" />
+                          </label>
+                        </div>
+                      </div>
+                      <button type="button" onclick="adminApp.editSeries('${s.id}')" class="px-3 py-1.5 text-xs text-luxury-pink">แก้ไขข้อมูล / หมวดหมู่</button><button type="button" onclick="adminApp.deleteSeries('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-red-600/75 hover:bg-red-500 text-white text-xs">ลบเรื่อง</button>
+                    </div>
+                    <div class="space-y-1.5">${epsHtml || '<div class="text-xs text-gray-500">ยังไม่มีตอนในเรื่องนี้</div>'}</div>
+                  </div>`;
+              })
+              .join("");
+
+            container.innerHTML = `
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
+                  <h3 class="text-sm font-bold text-luxury-pink">เพิ่มซีรีส์เรื่องใหม่ & แนบรูปปกเรื่อง</h3>
+                  <input id="adm-new-series-title" type="text" placeholder="ชื่อเรื่องซีรีส์" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  <div><label class="block text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</label><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${catOpts || '<p class="text-xs text-gray-400">ยังไม่มีหมวดหมู่ สามารถเพิ่มในเมนูจัดการหมวดหมู่</p>'}</div></div>
+
+                  <!-- Series Cover Attach + Preview -->
+                  <div class="p-3 rounded-xl bg-black/30 border border-white/10 flex items-center gap-3">
+                    <img id="adm-new-series-poster-preview" src="${defaultSeriesCover}" alt="ตัวอย่างปกซีรีส์" class="w-16 h-24 rounded-lg object-cover border border-white/15 flex-shrink-0 bg-black" />
+                    <div class="flex-1 space-y-2 min-w-0">
+                      <label class="block text-[11px] font-semibold text-luxury-gold">แนบรูปปกซีรีส์ (จากมือถือ/แท็บเล็ต/คอม)</label>
+                      <input type="file" accept="image/*" onchange="adminApp.handleSeriesCoverFile(event)" class="w-full text-[11px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-luxury-pink file:text-black bg-black/40 rounded-lg border border-white/10 p-1" />
+                      <input id="adm-new-series-poster" type="text" oninput="adminApp.previewNewSeriesCoverFromUrl()" value="${defaultSeriesCover}" placeholder="หรือวางลิงก์รูปปก (URL)" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/15 text-[11px] text-white" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="adm-new-series-desc" class="block text-xs font-semibold text-gray-300 mb-1">เรื่องย่อซีรีส์</label>
+                    <textarea id="adm-new-series-desc" rows="5" placeholder="กรอกคำอธิบายเนื้อเรื่องของซีรีส์" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white"></textarea>
+                    <p class="mt-1 text-[11px] text-gray-400">แสดงใต้คลิปทุกตอนของเรื่องนี้ กรอกเพียงครั้งเดียว</p>
+                  </div>
+                  <label class="flex items-center gap-2 text-xs text-luxury-gold font-semibold">
+                    <input id="adm-new-series-uncut" type="checkbox" /> จัดอยู่ในโซนฉากอันคัท (UNCUT)
+                  </label>
+                  <button type="button" onclick="adminApp.createSeries()" class="w-full py-2.5 rounded-xl gold-pink-gradient text-black font-bold text-xs">บันทึกซีรีส์ใหม่</button>
+                </div>
+
+                <div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
+                  <h3 class="text-sm font-bold text-luxury-gold">ลงคลิป / ตอนใหม่ (เลือกว่าเป็น UNCUT ได้)</h3>
+                  <select id="adm-ep-series-select" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white">${seriesOpts || '<option value="">ยังไม่มีซีรีส์</option>'}</select>
+                  <input id="adm-ep-title-input" type="text" placeholder="ชื่อตอน เช่น ตอนที่ 3 (UNCUT)" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  <p class="text-[11px] text-gray-400">เรื่องย่อจะดึงจากข้อมูลซีรีส์โดยอัตโนมัติ ไม่ต้องกรอกซ้ำในแต่ละตอน</p>
+                  <input id="adm-ep-url-input" type="text" value="" placeholder="Bunny Video ID / Embed URL หรือ Google Drive" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  <label class="flex items-center gap-2 text-xs text-luxury-pink font-semibold">
+                    <input id="adm-ep-uncut-check" type="checkbox" /> แยกคลิปนี้ไปอยู่โซนฉากอันคัท (UNCUT)
+                  </label>
+                  <button type="button" onclick="adminApp.createEpisode()" class="w-full py-2.5 rounded-xl bg-luxury-gold text-black font-bold text-xs">อัปโหลดตอนใหม่</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                <span class="text-sm font-bold text-white">รายการซีรีส์และตอนทั้งหมด</span>
+                <div class="flex gap-2">
+                  <button type="button" onclick="adminApp.setSeriesFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${this.seriesFilter === 'all' ? 'gold-pink-gradient text-black' : 'bg-luxury-surface text-gray-300'}">ทั้งหมด (${this.state.series.length})</button>
+                  <button type="button" onclick="adminApp.setSeriesFilter('uncut')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${this.seriesFilter === 'uncut' ? 'gold-pink-gradient text-black' : 'bg-luxury-surface text-luxury-gold'}">เฉพาะที่มี UNCUT</button>
+                </div>
+              </div>
+
+              <div class="space-y-3">${listHtml || '<div class="text-xs text-gray-400 text-center py-4">ยังไม่มีรายการในตัวกรองนี้</div>'}</div>
+            `;
+          } else if (this.tab === "members") {
+            const rows = this.state.users
+              .map((u) => {
+                const active = isVipActive(u);
+                const expText = active && u.vipExpiresAt ? new Date(Number(u.vipExpiresAt)).toLocaleDateString("th-TH") : "-";
+                return `
+                  <div class="p-3.5 rounded-xl bg-luxury-surface border border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div class="font-bold text-white text-sm">${this.escapeHTML(u.name)} <span class="text-xs font-normal text-gray-400">(${this.escapeHTML(u.email)})</span></div>
+                      <div class="text-xs text-gray-300 mt-0.5">สถานะ: ${active ? '<span class="text-emerald-400 font-semibold">VIP ใช้งานได้</span>' : '<span class="text-gray-400">ไม่เป็น VIP / หมดอายุ</span>'} • วันหมดอายุ: ${expText}</div>
+                    </div>
+                    <button type="button" onclick="adminApp.toggleMemberVip('${u.id}')" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-white ${active ? "bg-amber-600 hover:bg-amber-500" : "bg-emerald-600 hover:bg-emerald-500"}">
+                      ${active ? "ตัดสิทธิ์ VIP" : "เปิด / ต่ออายุ 30 วัน"}
+                    </button>
+                  </div>`;
+              })
+              .join("");
+
+            container.innerHTML = `
+              <h2 class="text-base font-bold text-white border-b border-white/10 pb-3">สมาชิกและระบบตัดรอบรายเดือน (30 วัน)</h2>
+              <div class="space-y-2.5">${rows || '<div class="text-xs text-gray-400 text-center py-6">ยังไม่มีรายชื่อสมาชิก</div>'}</div>
+            `;
+          } else if (this.tab === "appearance") {
+            const def = {enabled:true,duration:30,background:"",backgroundEnabled:true,logo:"",titleEnabled:true,titleMode:"image",titleFirst:"แล้วแต่มุมมอง",titleSecond:"จักรวาลสร้างเรื่อง",music:"",musicEnabled:true,themeBg:"#fff0f6",frame:"#b58ae2",text:"#26212b"};
+            const a = {...def,...(this.state.settings?.siteAppearance || {})};
+            const esc = x => this.escapeHTML(x);
+            const hex = (v,d) => /^#[0-9a-f]{6}$/i.test(v||"")?v:d;
+            const inputClass = "w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white";
+            const fileClass = "w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-luxury-pink file:text-black bg-black/30 rounded-lg border border-white/10 p-1";
+            container.innerHTML = `
+              <form id="appearance-form" class="space-y-5" oninput="this.dataset.dirty='true'" onsubmit="event.preventDefault();adminApp.saveAppearance(event)">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                  <div><h2 class="text-base font-bold text-luxury-pink">ตกแต่งเว็บไซต์ &amp; หน้าเปิดจักรวาล</h2><p class="text-xs text-gray-400 mt-1">ตั้งค่าแยกจากราคาและแพ็กเกจ VIP • ซิงก์ทุกอุปกรณ์</p></div>
+                  <a href="./index.html?intro=preview" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-luxury-surface border border-luxury-pink/40 text-xs text-luxury-pink font-semibold">ดูตัวอย่าง Intro ที่บันทึกแล้ว ↗</a>
+                </div>
+                <fieldset id="appearance-fields" class="space-y-4">
+                  <div class="p-4 rounded-xl bg-luxury-surface border border-luxury-pink/30 space-y-4">
+                    <h3 class="text-sm font-bold text-white">หน้า Intro กาแล็กซี่</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                      <label class="flex gap-2 items-center text-xs text-white"><input id="appearance-enabled" type="checkbox" ${a.enabled!==false?'checked':''}> เปิดหน้า Intro</label>
+                      <label class="flex gap-2 items-center text-xs text-white"><input id="appearance-sound-enabled" type="checkbox" ${a.musicEnabled!==false?'checked':''}> มีเพลงประกอบ</label>
+                      <label class="block text-xs text-gray-300">ระยะเวลา (5–60 วินาที)<input id="appearance-duration" type="number" min="5" max="60" required value="${esc(Math.min(60,Math.max(5,Number(a.duration)||30)))}" class="${inputClass} mt-1"></label>
+                    </div>
+                    <p class="text-[11px] text-gray-400">แสดงครั้งแรกของแต่ละเซสชัน ผู้ชมกดข้ามได้ทันที หากเบราว์เซอร์บล็อกเสียง ต้องกดเปิดเพลงเอง</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label class="flex gap-2 items-center text-xs text-white"><input id="appearance-background-enabled" type="checkbox" ${a.backgroundEnabled!==false?'checked':''}> แสดงภาพพื้นหลัง Intro</label>
+                      <label class="flex gap-2 items-center text-xs text-white"><input id="appearance-title-enabled" type="checkbox" ${a.titleEnabled!==false?'checked':''}> แสดงโลโก้ / ชื่อทั้งสอง</label>
+                    </div>
+                    <div class="p-3 rounded-lg bg-black/20 border border-white/10 space-y-3">
+                      <label class="block text-xs text-gray-200" for="appearance-title-mode">รูปแบบชื่อบน Intro</label>
+                      <select id="appearance-title-mode" class="${inputClass}" onchange="adminApp.previewIntroTitle()">
+                        <option value="image" ${a.titleMode!=='text'?'selected':''}>รูปโลโก้ 3D (ใช้ภาพต้นฉบับหรืออัปโหลดภาพเอง)</option>
+                        <option value="text" ${a.titleMode==='text'?'selected':''}>ข้อความแก้ไขเอง (ไล่สีม่วง–ชมพู)</option>
+                      </select>
+                      <div id="appearance-text-options" ${a.titleMode!=='text'?'hidden':''} class="space-y-3">
+                        <label class="block text-xs text-gray-200">ชื่อบรรทัดแรก<input id="appearance-titleFirst" type="text" maxlength="80" value="${esc(a.titleFirst??def.titleFirst)}" class="${inputClass} mt-1" oninput="adminApp.previewIntroTitle()"></label>
+                        <label class="block text-xs text-gray-200">ชื่อบรรทัดที่สอง<input id="appearance-titleSecond" type="text" maxlength="80" value="${esc(a.titleSecond??def.titleSecond)}" class="${inputClass} mt-1" oninput="adminApp.previewIntroTitle()"></label>
+                        <p class="text-[11px] text-gray-400">เว้นบรรทัดใดไว้เพื่อไม่แสดงบรรทัดนั้น • ข้อความจะค่อย ๆ ขยายเหมือนโลโก้</p>
+                        <div class="rounded-xl bg-gradient-to-br from-[#17112f] via-[#352052] to-[#17112f] px-3 py-6 text-center break-words">
+                          <div id="appearance-title-first-preview" class="text-lg sm:text-2xl font-bold text-[#ead0ff]">${esc(a.titleFirst??def.titleFirst)}</div>
+                          <div id="appearance-title-second-preview" class="text-xl sm:text-3xl font-bold text-[#ffc2f1]">${esc(a.titleSecond??def.titleSecond)}</div>
+                        </div>
+                        <button type="button" onclick="adminApp.resetIntroTitles()" class="text-xs text-luxury-pink underline">คืนชื่อเดิมทั้งสองบรรทัด</button>
+                      </div>
+                    </div>
+                    ${[['background','ภาพพื้นหลังจักรวาล','image/*'],['logo','ภาพโลโก้ 3D ทั้งสองชื่อ (PNG หรือ WebP โปร่งใส)','image/*'],['music','เพลงเปิดตัว (แนะนำ MP3 30 วินาที)','audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/x-wav']].map(([key,label,accept])=>`
+                      <div id="appearance-asset-${key}" class="p-3 rounded-lg bg-black/20 border border-white/10 space-y-2" ${key==='logo'&&a.titleMode==='text'?'hidden':''}>
+                        <label class="block text-xs font-medium text-gray-200" for="appearance-${key}">${label}</label>
+                        <input id="appearance-${key}" type="text" value="${esc(a[key]||'')}" placeholder="เว้นว่าง = ใช้ไฟล์ต้นฉบับที่ฝังในเว็บ" class="${inputClass}">
+                        <label class="block text-[11px] text-gray-400">หรือเลือกไฟล์จากเครื่อง (ไม่เกิน 8 MB)</label>
+                        <input id="appearance-${key}-file" type="file" accept="${accept}" class="${fileClass}">
+                        <button type="button" class="text-xs underline text-luxury-pink" onclick="document.getElementById('appearance-${key}').value='';document.getElementById('appearance-${key}-file').value='';document.getElementById('appearance-form').dataset.dirty='true'">ใช้ไฟล์ต้นฉบับ</button>
+                      </div>`).join('')}
+                  </div>
+                  <div class="p-4 rounded-xl bg-luxury-surface border border-luxury-pink/30 space-y-3">
+                    <h3 class="text-sm font-bold text-white">โทนสีหน้ารับชมซีรีส์</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      ${[['themeBg','พื้นหลังเว็บไซต์'],['frame','กรอบปกซีรีส์'],['text','สีตัวหนังสือ']].map(([key,label])=>`
+                        <label class="text-xs text-gray-200 flex gap-3 items-center bg-black/20 p-3 rounded-lg">
+                          <input id="appearance-${key}" type="color" value="${hex(a[key],def[key])}" class="w-11 h-10 cursor-pointer rounded border border-white/15" oninput="adminApp.previewAppearance()">${label}
+                        </label>`).join('')}
+                    </div>
+                    <div id="appearance-color-preview" class="rounded-xl p-4 min-h-[105px] flex items-center gap-4 border border-white/20" style="background:${hex(a.themeBg,def.themeBg)};color:${hex(a.text,def.text)}">
+                      <div id="appearance-frame-preview" class="w-14 h-20 rounded-lg bg-gradient-to-br from-purple-200 to-pink-200 shrink-0" style="border:3px solid ${hex(a.frame,def.frame)}"></div>
+                      <div><div class="font-bold text-sm">ซีรีส์ทั้งหมด</div><div class="text-xs mt-1">รักนี้ผีหลอก • รับชมซีรีส์</div></div>
+                    </div>
+                    <button type="button" onclick="adminApp.resetAppearanceColors()" class="text-xs text-luxury-pink underline">คืนสีชมพู–ม่วงค่าเริ่มต้น</button>
+                  </div>
+                </fieldset>
+                <div id="appearance-status" role="status" class="text-xs text-gray-300"></div>
+                <button id="appearance-save" type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl gold-pink-gradient text-black font-bold text-sm">บันทึกการตกแต่งเว็บไซต์</button>
+              </form>`;
+          } else if (this.tab === "settings") {
+            const st = this.state.settings || {};
+            const posterUrl = st.heroPoster || "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=1920&q=80";
+            container.innerHTML = `
+              <div class="space-y-5">
+                <h2 class="text-base font-bold text-luxury-pink border-b border-white/10 pb-3">โปรโมชั่นราคาพิเศษ & ตกแต่งหน้าปกเพจ</h2>
+
+                <!-- Special Price Promotion Box -->
+                <div class="p-4 rounded-xl bg-luxury-surface border border-luxury-gold/40 space-y-3.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-sm font-bold text-luxury-gold"><i class="fa-solid fa-tags mr-1.5"></i>โปรโมชั่นราคาพิเศษ (เปิดเว็บใหม่ / ปีใหม่ / เทศกาล)</div>
+                    <label class="inline-flex items-center gap-2 text-xs font-bold text-white cursor-pointer bg-black/40 px-3 py-1.5 rounded-lg border border-white/15">
+                      <input id="adm-set-promo-active" type="checkbox" ${st.promoActive ? "checked" : ""} />
+                      <span>เปิดใช้งานราคาโปรโมชั่น</span>
+                    </label>
+                  </div>
+
+                  <!-- Quick Campaign Presets -->
+                  <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span class="text-gray-400">เลือกแคมเปญด่วน:</span>
+                    <button type="button" onclick="adminApp.applyPromoPreset('โปรเปิดเว็บใหม่', 59, 'ฉลองเปิดเว็บไซต์ใหม่ ลดพิเศษ!')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-luxury-pink font-medium">โปรเปิดเว็บใหม่ (59฿)</button>
+                    <button type="button" onclick="adminApp.applyPromoPreset('โปรต้อนรับปีใหม่', 69, 'ของขวัญปีใหม่สำหรับสมาชิก VIP')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-luxury-gold font-medium">โปรต้อนรับปีใหม่ (69฿)</button>
+                    <button type="button" onclick="adminApp.applyPromoPreset('โปรFlash Sale สุดสัปดาห์', 49, 'ลดพิเศษจำนวนจำกัด')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-300 font-medium">Flash Sale (49฿)</button>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block text-xs text-gray-300 mb-1">ชื่อแคมเปญโปรโมชั่น</label>
+                      <input id="adm-set-promo-title" type="text" value="${this.escapeHTML(st.promoTitle || "โปรโมชั่นเปิดเว็บใหม่")}" placeholder="เช่น โปรต้อนรับปีใหม่" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-xs text-gray-300 mb-1">ราคาพิเศษช่วงโปร (บาท/เดือน)</label>
+                      <input id="adm-set-promo-price" type="number" value="${this.escapeHTML(st.promoPrice || 59)}" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-xs text-gray-300 mb-1">ข้อความกำกับโปรโมชั่น</label>
+                      <input id="adm-set-promo-note" type="text" value="${this.escapeHTML(st.promoNote || "ราคาพิเศษจำกัดเวลา")}" placeholder="เช่น หมดเขตสิ้นเดือนนี้" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Hero Page Cover Editor -->
+                <div class="p-4 rounded-xl bg-luxury-surface border border-luxury-pink/30 space-y-3">
+                  <div class="text-sm font-bold text-white"><i class="fa-solid fa-panorama text-luxury-gold mr-1.5"></i>รูปหน้าปกเพจหลัก (Hero Cover)</div>
+                  <p class="text-[11px] text-gray-400">แนะนำขนาด 1920 × 1080 พิกเซล (16:9) ภาพจะแสดงเต็มความกว้างตามสัดส่วนจริง ไม่มีเงาดำทับ</p>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                    <div class="md:col-span-1">
+                      <img id="adm-hero-poster-preview" src="${this.escapeHTML(posterUrl)}" alt="ตัวอย่างหน้าปกเพจ" class="block w-full h-auto rounded-xl border border-white/15" />
+                    </div>
+                    <div class="md:col-span-2 space-y-2.5">
+                      <div>
+                        <label class="block text-xs text-gray-300 mb-1">ใส่ลิงก์รูปหน้าปกเพจ (URL)</label>
+                        <input id="adm-set-hero-poster" type="text" oninput="adminApp.previewHeroPosterFromUrl()" value="${this.escapeHTML(posterUrl)}" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-300 mb-1">หรืออัปโหลดรูปหน้าปกจากเครื่อง / มือถือ</label>
+                        <input type="file" accept="image/*" onchange="adminApp.handleHeroCoverFile(event)" class="w-full text-xs text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-luxury-pink file:text-black bg-black/30 rounded-lg border border-white/10 p-1" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs text-gray-300 mb-1">ชื่อช่อง / เว็บไซต์</label>
+                    <input id="adm-set-sitename" type="text" value="${this.escapeHTML(st.siteName || "แล้วแต่มุมมอง")}" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-gray-300 mb-1">ราคาปกติรายเดือน (บาท)</label>
+                    <input id="adm-set-price" type="number" value="${this.escapeHTML(st.pricePerMonth || 99)}" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-gray-300 mb-1">เลขบัญชี / พร้อมเพย์</label>
+                    <input id="adm-set-bank" type="text" value="${this.escapeHTML(st.bankInfo || "")}" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-gray-300 mb-1">ชื่อบัญชีรับโอน</label>
+                    <input id="adm-set-accname" type="text" value="${this.escapeHTML(st.accountName || "")}" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-300 mb-1">ข้อความประกาศด้านบน</label>
+                  <div class="space-y-3 mb-3">
+<label class="block text-xs">รูปป้ายประกาศ</label><input id="announcement-file" type="file" accept="image/*" class="block w-full text-xs">
+<input id="announcement-url" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs" value="${this.escapeHTML(st.announcementImage || '')}" placeholder="URL รูปประกาศ">
+<label class="flex gap-2 items-center text-sm"><input id="announcement-enabled" type="checkbox" ${st.announcementEnabled !== false ? 'checked' : ''}> เปิดป้ายประกาศหน้าแรก</label>
+<label class="block text-xs">LINE Official — ลิงก์เพิ่มเพื่อน</label><input id="line-url" type="url" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs" value="${this.escapeHTML(/^https:\/\/lin\.ee\//i.test(st.lineUrl || '') ? st.lineUrl : 'https://lin.ee/sT41M47')}">
+<label class="block text-xs">Facebook — ลิงก์เพจ</label><input id="facebook-url" type="url" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs" value="${this.escapeHTML(/^https:\/\/(www\.)?facebook\.com\//i.test(st.facebookUrl || '') ? st.facebookUrl : 'https://www.facebook.com/share/1Jr6obR2g3/?mibextid=wwXIfr')}">
+</div><input id="adm-set-ann" type="text" value="${this.escapeHTML(st.announcement || "")}" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-300 mb-1">หัวข้อแบนเนอร์หลักหน้าเพจ</label>
+                  <input id="adm-set-hero-title" type="text" value="${this.escapeHTML(st.heroTitle || "แล้วแต่มุมมอง: ปมรักใต้เงาจันทร์")}" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-300 mb-1">คำโปรยแบนเนอร์หลักหน้าเพจ</label>
+                  <textarea id="adm-set-hero-sub" rows="2" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-xs text-white">${this.escapeHTML(st.heroSubtitle || "")}</textarea>
+                </div>
+                <button type="button" onclick="adminApp.saveSettings()" class="w-full sm:w-auto px-6 py-3 rounded-xl gold-pink-gradient text-black font-bold text-xs sm:text-sm">บันทึกโปรโมชั่นและหน้าปกเพจทั้งหมด</button>
+              </div>
+            `;
+          }
+        }
+      }
+
+      const adminApp = new AdminPortal();
+      window.adminApp = adminApp;
+      document.addEventListener("DOMContentLoaded", () => adminApp.render());
+    })();
+  </script>
+<!-- โหลด Supabase JS v2 ใน <head> -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const SUPABASE_URL = 'https://tlmvnrscqnwcblvxlxjt.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_0z5NBfSwnJBpOtx-Yx8dfw_UXiGK41V';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  window.sb = sb;
+
+  // รูปภาพเก็บใน Supabase Storage แล้วบันทึก URL ลงตาราง series/site_settings
+  window.uploadAdminImage = async function (dataUrl, objectPath) {
+    if (!dataUrl || !String(dataUrl).startsWith("data:image/")) return dataUrl;
+    const response = await fetch(dataUrl);
+    const blob = await response.blob();
+    const ext = blob.type === "image/png" ? "png" : "jpg";
+    const cleanPath = String(objectPath || `uploads/${Date.now()}.${ext}`).replace(/\.jpg$/i, `.${ext}`);
+    const { error } = await sb.storage.from("site-media").upload(cleanPath, blob, {
+      contentType: blob.type || "image/jpeg",
+      upsert: false,
+      cacheControl: "3600"
+    });
+    if (error) throw error;
+    const { data } = sb.storage.from("site-media").getPublicUrl(cleanPath);
+    return data.publicUrl;
+  };
+
+  // 1. ล็อกอินบัญชีแอดมินด้วยอีเมลและรหัสผ่าน
+  async function adminSignIn(email, password) {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return { ok: false, message: error.message };
+
+    const isAdmin = await checkIsAdmin();
+    if (!isAdmin) {
+      await sb.auth.signOut();
+      return { ok: false, message: 'บัญชีนี้ยังไม่ได้รับสิทธิ์แอดมิน' };
+    }
+    return { ok: true, user: data.user };
+  }
+
+  // 2. ตรวจสอบว่าผู้ล็อกอินอยู่ในตาราง admin_users หรือไม่
+  async function checkIsAdmin() {
+    const { data, error } = await sb.rpc('is_admin');
+    if (error) {
+      console.error('is_admin error:', error.message);
+      return false;
+    }
+    return Boolean(data);
+  }
+
+  // 3. บันทึกการตั้งค่าเว็บ/โปรโมชั่น (site_settings)
+  async function saveSiteSettings(settingsObj) {
+    const { data, error } = await sb.rpc('series_admin_save_settings', { settings: settingsObj });
+    if (error) throw error;
+    return data;
+  }
+
+  // 4. ตัวอย่างการอนุมัติสลิปและเปิด VIP 30 วันให้สมาชิก
+  async function approveSlipAndGrantVip(slipId, targetUserId, days = 30) {
+    const { error: slipError } = await sb
+      .from('payment_slips')
+      .update({ status: 'approved' })
+      .eq('id', slipId);
+    if (slipError) throw slipError;
+
+    const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    const { error: vipError } = await sb
+      .from('member_profiles')
+      .update({
+        is_vip: true,
+        vip_expires_at: expiresAt,
+        updated_at: new Date().toISOString()
+      })
+      .eq('user_id', targetUserId);
+    if (vipError) throw vipError;
+
+    return { ok: true, vip_expires_at: expiresAt };
+  }
+</script>
+<!-- โมดอลล็อกอินสำหรับแอดมิน (เชื่อมกับ adminSignIn และ checkIsAdmin) -->
+<div id="sb-admin-login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+  <div class="bg-luxury-card border border-luxury-pink/40 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-bold gold-pink-text">เข้าสู่ระบบแอดมิน</h2>
+      <span class="text-[11px] text-gray-400">Supabase Auth</span>
+    </div>
+    <p class="text-xs text-gray-400">กรอกอีเมลและรหัสผ่านของบัญชีที่ได้รับสิทธิ์ใน <code class="text-luxury-pink">admin_users</code></p>
+    <form id="sb-admin-login-form" class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-300 mb-1">อีเมลแอดมิน</label>
+        <input id="sb-admin-email" type="email" required placeholder="admin@example.com"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-luxury-surface border border-white/15 text-sm text-white focus:outline-none focus:border-luxury-pink" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-300 mb-1">รหัสผ่าน</label>
+        <input id="sb-admin-password" type="password" required placeholder="••••••••"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-luxury-surface border border-white/15 text-sm text-white focus:outline-none focus:border-luxury-pink" />
+      </div>
+      <button id="sb-admin-login-btn" type="submit"
+        class="w-full py-2.5 rounded-xl gold-pink-gradient text-black font-bold text-sm hover:opacity-95">
+        เข้าสู่ระบบหลังบ้าน
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  async function initAdminSupabaseWiring() {if (typeof sb !== "undefined" && !window.sb) {
+  window.sb = sb;
+}
+
+const client = window.sb;
+const app = window.adminApp;
+
+// This wiring runs in a separate IIFE from AdminPortal, so its private
+// saveState() function is not in scope here. Persist through the same cache key.
+function persistAdminState(state) {
+  try {
+    localStorage.setItem("laew_tae_mum_mong_test_db_v2", JSON.stringify(state));
+  } catch (error) {
+    console.error("บันทึกแคชแอดมินไม่สำเร็จ:", error);
+    // Cache failure must not block database writes.
+  }
+}
+
+if (!app || !client) {
+  console.warn("ยังไม่พบ adminApp หรือ window.sb — ตรวจการประกาศ window.adminApp และ window.sb");
+  return;
+  }
+
+    const loginModal = document.getElementById("sb-admin-login-modal");
+    const loginForm = document.getElementById("sb-admin-login-form");
+    const loginBtn = document.getElementById("sb-admin-login-btn");
+
+    function setLoginModalVisible(show) {
+      if (!loginModal) return;
+      loginModal.classList.toggle("hidden", !show);
+      loginModal.style.display = show ? "flex" : "none";
+    }
+
+    function injectLogoutButton() {
+      const headerLink = document.querySelector('header a[href="./index.html"]');
+      if (!headerLink || document.getElementById("sb-admin-logout-btn")) return;
+
+      const btn = document.createElement("button");
+      btn.id = "sb-admin-logout-btn";
+      btn.type = "button";
+      btn.className = "px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-400/30 text-xs font-medium text-red-200 transition-colors";
+      btn.innerHTML = '<i class="fa-solid fa-right-from-bracket mr-1"></i>ออกจากระบบ';
+      btn.addEventListener("click", async () => {
+        await client.auth.signOut();
+        app.toast("ออกจากระบบแอดมินแล้ว", "info");
+        setLoginModalVisible(true);
+      });
+      headerLink.parentElement.appendChild(btn);
+    }
+
+    async function syncFromSupabase(strict = false) {
+      try {
+        if (!(await checkIsAdmin())) { if (strict === true) throw Error("เฉพาะแอดมิน"); return; }
+        const [settingsRes, catsRes, seriesRes, epsRes, slipsRes, membersRes] = await Promise.all([
+          client.from("site_settings").select("*").eq("id", "main").maybeSingle(),
+          client.from("categories").select("*").order("sort_order", { ascending: true }),
+          client.from("series").select("*").order("created_at", { ascending: false }),
+          client.from("episodes").select("id,series_id,ep_number,title,description,is_uncut,video_url").order("ep_number", { ascending: true }),
+          client.from("payment_slips").select("*").order("created_at", { ascending: false }),
+          client.from("member_profiles").select("*")
+        ]);
+        const queryError = [settingsRes, catsRes, seriesRes, epsRes, slipsRes, membersRes].find((r) => r.error)?.error;
+        if (queryError) throw queryError;
+
+        if (settingsRes.data?.data) {
+          app.state.settings = { ...app.state.settings, ...settingsRes.data.data };
+          app.state.settings.multiPlanCheckoutReady = settingsRes.data.data.multiPlanCheckoutReady === true;
+          app.state.settings.membershipOptions = settingsRes.data.data.membershipOptions || {};
+        }
+        if (Array.isArray(catsRes.data)) {
+          app.state.categories = catsRes.data.map((c) => c.name);
+        }
+        if (Array.isArray(seriesRes.data)) {
+          const epsBySeries = {};
+          (epsRes.data || []).forEach((ep) => {
+            const sid = ep.series_id;
+            if (!epsBySeries[sid]) epsBySeries[sid] = [];
+            epsBySeries[sid].push({
+              id: ep.id,
+              num: ep.ep_number ?? epsBySeries[sid].length + 1,
+              title: ep.title,
+              desc: ep.description || "",
+              videoUrl: ep.video_url || "",
+              isUncut: Boolean(ep.is_uncut)
+            });
+          });
+
+          app.state.series = seriesRes.data.map((s) => ({
+            id: s.id,
+            title: s.title,
+            category: s.category || "",
+            categories: (Array.isArray(s.category_names) ? s.category_names : [s.category]).filter(c => app.state.categories.includes(c)),
+            isUncut: Boolean(s.is_uncut),
+            poster: s.poster_url || s.poster || "",
+            description: s.description || "",
+            episodes: epsBySeries[s.id] || []
+          }));
+        }
+        if (Array.isArray(slipsRes.data)) {
+          app.state.slips = slipsRes.data.map((sl) => ({
+            id: sl.id,
+            userId: sl.user_id,
+            userName: sl.user_name || sl.user_email || "สมาชิก",
+            userEmail: sl.user_email || "-",
+            transferTime: sl.transfer_time || "-",
+            lastDigits: sl.last_digits || "-",
+            slipDataUrl: sl.slip_url || "",
+            status: sl.status || "pending",
+            createdAt: sl.created_at
+          }));
+        }
+        if (Array.isArray(membersRes.data)) {
+          app.state.users = membersRes.data.map((m) => ({
+            id: m.user_id || m.id,
+            name: m.full_name || m.email || "สมาชิก",
+            email: m.email || "-",
+            isVip: Boolean(m.is_vip),
+            vipExpiresAt: m.vip_expires_at ? Date.parse(m.vip_expires_at) : null
+          }));
+        }
+
+        persistAdminState(app.state);
+        if(!(app.tab==="appearance" && document.getElementById("appearance-form")?.dataset.dirty==="true"))app.render();
+      } catch (err) {
+        console.error("โหลดข้อมูลจาก Supabase ไม่สำเร็จ:", err);
+        app.toast("โหลดข้อมูล Supabase บางส่วนไม่สำเร็จ ดูรายละเอียดใน Console", "error");
+        if (strict === true) throw err;
+      }
+    }
+
+    loginForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("sb-admin-email")?.value.trim() || "";
+      const password = document.getElementById("sb-admin-password")?.value || "";
+      if (!email || !password) return;
+
+      try {
+        if (loginBtn) {
+          loginBtn.disabled = true;
+          loginBtn.textContent = "กำลังตรวจสอบสิทธิ์...";
+        }
+        const res = await adminSignIn(email, password);
+        if (!res?.ok) {
+          app.toast(res?.message || "อีเมลหรือรหัสผ่านไม่ถูกต้อง", "error");
+          return;
+        }
+        setLoginModalVisible(false);
+        app.toast("เข้าสู่ระบบแอดมินสำเร็จ", "success");
+        await syncFromSupabase();
+      } catch (err) {
+        app.toast(err?.message || "เกิดข้อผิดพลาดในการล็อกอิน", "error");
+      } finally {
+        if (loginBtn) {
+          loginBtn.disabled = false;
+          loginBtn.textContent = "เข้าสู่ระบบหลังบ้าน";
+        }
+      }
+    });
+
+    // Appearance is stored in one nested key in site_settings.data, preserving the complete latest payment settings.
+    app.previewAppearance = function(){
+      const d=id=>document.getElementById(id), preview=d('appearance-color-preview'),frame=d('appearance-frame-preview');
+      if(preview){preview.style.backgroundColor=d('appearance-themeBg').value;preview.style.color=d('appearance-text').value;}
+      if(frame)frame.style.borderColor=d('appearance-frame').value;
+    };
+    app.previewIntroTitle = function(){
+      const d=id=>document.getElementById(id), mode=d('appearance-title-mode'), options=d('appearance-text-options'), logoBox=d('appearance-asset-logo');
+      if(!mode||!options||!logoBox)return;
+      const textMode=mode.value==='text';options.hidden=!textMode;logoBox.hidden=textMode;
+      d('appearance-title-first-preview').textContent=d('appearance-titleFirst').value;
+      d('appearance-title-second-preview').textContent=d('appearance-titleSecond').value;
+    };
+    app.resetIntroTitles = function(){
+      document.getElementById('appearance-titleFirst').value='แล้วแต่มุมมอง';
+      document.getElementById('appearance-titleSecond').value='จักรวาลสร้างเรื่อง';
+      document.getElementById('appearance-form').dataset.dirty='true';app.previewIntroTitle();
+    };
+    app.resetAppearanceColors = function(){
+      for(const [key,value] of Object.entries({themeBg:'#fff0f6',frame:'#b58ae2',text:'#26212b'}))document.getElementById('appearance-'+key).value=value;
+      document.getElementById('appearance-form').dataset.dirty='true';app.previewAppearance();
+    };
+    let appearanceSaving=false;
+    app.saveAppearance=async function(event){
+      event?.preventDefault();
+      if(appearanceSaving)return;
+      const d=id=>document.getElementById(id), form=d('appearance-form'), fieldset=d('appearance-fields'), button=d('appearance-save'), status=d('appearance-status');
+      if(!form||!form.reportValidity())return;
+      const duration=Number(d('appearance-duration').value);
+      if(!Number.isInteger(duration)||duration<5||duration>60){app.toast('ระยะเวลาต้องเป็น 5–60 วินาที','error');return;}
+      const a={enabled:d('appearance-enabled').checked,backgroundEnabled:d('appearance-background-enabled').checked,titleEnabled:d('appearance-title-enabled').checked,
+        titleMode:d('appearance-title-mode').value==='text'?'text':'image',titleFirst:d('appearance-titleFirst').value.trim().slice(0,80),titleSecond:d('appearance-titleSecond').value.trim().slice(0,80),
+        musicEnabled:d('appearance-sound-enabled').checked,duration};
+      const files={};
+      try{
+        if(a.titleEnabled&&a.titleMode==='text'&&!a.titleFirst&&!a.titleSecond)throw Error('กรุณากรอกชื่ออย่างน้อยหนึ่งบรรทัด หรือปิดการแสดงชื่อ');
+        for(const key of ['themeBg','frame','text']){
+          const value=d('appearance-'+key).value;if(!/^#[0-9a-f]{6}$/i.test(value))throw Error('กรุณาเลือกสีให้ถูกต้อง');a[key]=value;
+        }
+        for(const key of ['background','logo','music']){
+          const value=d('appearance-'+key).value.trim(), file=d('appearance-'+key+'-file').files[0];
+          if(value){const url=new URL(value,location.href);if((url.protocol!=='https:'&&!(url.protocol==='http:'&&url.origin===location.origin))||url.username||url.password)throw Error('ลิงก์ไฟล์ต้องเป็น HTTPS หรือไฟล์ในเว็บไซต์เดียวกัน');}
+          a[key]=value;
+          if(file){if(file.size>8*1024*1024)throw Error('ไฟล์ต้องมีขนาดไม่เกิน 8 MB');if(key==='music'?!file.type.startsWith('audio/'):!file.type.startsWith('image/'))throw Error('ประเภทไฟล์ไม่ถูกต้อง');files[key]=file;}
+        }
+      }catch(error){app.toast(error.message,'error');return;}
+      appearanceSaving=true;button.disabled=true;button.textContent='กำลังบันทึก...';fieldset.disabled=true;status.textContent='กำลังตรวจสอบสิทธิ์และอัปโหลดไฟล์';
+      try{
+        if(!(await checkIsAdmin()))throw Error('กรุณาเข้าสู่ระบบแอดมินก่อนบันทึก');
+        for(const [key,file] of Object.entries(files)){
+          const ext=(file.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
+          const path='site/intro-'+key+'-'+crypto.randomUUID()+(ext?'.'+ext:'');
+          const {error}=await client.storage.from('site-media').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+          if(error)throw Error('อัปโหลด '+key+' ไม่สำเร็จ: '+error.message+' (สามารถใช้ลิงก์ไฟล์แทนได้)');
+          a[key]=client.storage.from('site-media').getPublicUrl(path).data.publicUrl;
+          if(d('appearance-'+key) && form.isConnected){d('appearance-'+key).value=a[key];d('appearance-'+key+'-file').value='';}
+        }
+        // Read the server's latest JSON after uploading. Never write stale pricing or unrelated settings.
+        const {data:row,error:readError}=await client.from('site_settings').select('data').eq('id','main').single();
+        if(readError||!row?.data||typeof row.data!=='object'||Array.isArray(row.data))throw Error('อ่านการตั้งค่าปัจจุบันไม่สำเร็จ จึงยังไม่บันทึกเพื่อป้องกันข้อมูลเดิมสูญหาย');
+        const siteAppearance={...(row.data.siteAppearance||{}),...a};
+        await saveSiteSettings({...row.data,siteAppearance});
+        // Verify the server actually retained the appearance settings.
+        const {data:confirmed,error:confirmError}=await client.from('site_settings').select('data').eq('id','main').single();
+        if(confirmError||!confirmed?.data?.siteAppearance||Object.entries(a).some(([key,value])=>confirmed.data.siteAppearance[key]!==value))throw Error('ยังยืนยันข้อมูลที่บันทึกบน Supabase ไม่ได้ กรุณาโหลดหน้าใหม่ตรวจสอบ');
+        app.state.settings={...app.state.settings,...confirmed.data};
+        persistAdminState(app.state);form.dataset.dirty='false';
+        if(app.tab==='appearance')app.render();
+        app.toast('บันทึกหน้า Intro และโทนสีบน Supabase แล้ว','success');
+      }catch(err){console.error(err);status.textContent='ยังบันทึกไม่สำเร็จ: '+err.message;app.toast(err.message,'error');}
+      finally{appearanceSaving=false;button.disabled=false;button.textContent='บันทึกการตกแต่งเว็บไซต์';fieldset.disabled=false;}
+    };
+
+    const origSaveSettings = app.saveSettings.bind(app);
+    app.saveSettings = async function () {
+      const extra={announcementEnabled:!!document.getElementById('announcement-enabled')?.checked,announcementImage:document.getElementById('announcement-url')?.value||'',lineUrl:document.getElementById('line-url')?.value||'',facebookUrl:document.getElementById('facebook-url')?.value||''};
+      for(const [key,hosts] of [['lineUrl',['lin.ee','line.me']],['facebookUrl',['facebook.com','www.facebook.com','m.facebook.com']]]){try{const u=new URL(extra[key]);if(u.protocol!=='https:'||!hosts.includes(u.hostname))throw Error();}catch{app.toast('กรุณาใส่ลิงก์ LINE และ Facebook ที่ถูกต้อง','error');return;}}
+      const file=document.getElementById('announcement-file')?.files[0];
+      try{if(file){const path='site/announcement-'+crypto.randomUUID();const {error}=await client.storage.from('site-media').upload(path,file);if(error)throw error;extra.announcementImage=client.storage.from('site-media').getPublicUrl(path).data.publicUrl;}}catch(e){app.toast(e.message,'error');return;}
+      origSaveSettings(); Object.assign(this.state.settings,extra);
+      try {
+        if (String(this.state.settings.heroPoster || "").startsWith("data:image/")) {
+          this.state.settings.heroPoster = await window.uploadAdminImage(
+            this.state.settings.heroPoster, `site/hero-${Date.now()}.jpg`
+          );
+          persistAdminState(this.state);
+        }
+        await saveSiteSettings(this.state.settings);
+        persistAdminState(this.state);
+        app.render();
+        app.toast("ซิงก์การตั้งค่า/โปรโมชั่นขึ้น Supabase แล้ว", "success");
+      } catch (err) {
+        console.error(err);
+        app.toast("บันทึกในเครื่องแล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+      }
+    };
+
+    const origApproveSlip = app.approveSlip.bind(app);
+    app.approveSlip = async function (slipId, days = 30) {
+      const slip = this.state.slips.find((s) => s.id === slipId);
+      return app.toast("ใช้ระบบตรวจสลิปอัตโนมัติเท่านั้น", "info");
+      try {
+        if (slip?.userId && !String(slip.userId).startsWith("guest_")) {
+          await approveSlipAndGrantVip(slipId, slip.userId, days);
+        } else {
+          await client.from("payment_slips").update({ status: "approved" }).eq("id", slipId);
+        }
+        app.toast("อัปเดตสถานะสลิปและสิทธิ์ VIP บน Supabase แล้ว", "success");
+      } catch (err) {
+        console.error(err);
+        app.toast("อัปเดตสลิปบน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+      }
+    };
+
+    const origRejectSlip = app.rejectSlip.bind(app);
+    app.rejectSlip = async function (slipId) {
+      origRejectSlip(slipId);
+      try {
+        const { error } = await client.from("payment_slips").update({ status: "rejected" }).eq("id", slipId);
+        if (error) throw error;
+      } catch (err) {
+        console.error(err);
+        app.toast("อัปเดตการปฏิเสธสลิปบน Supabase ไม่สำเร็จ", "error");
+      }
+    };
+
+    const val = id => document.getElementById(id)?.value.trim() || "";
+    let savingContent = false;
+    async function writeContent(fn) {
+      if(savingContent) return;
+      savingContent=true;
+      try { if(!(await checkIsAdmin())) throw new Error('เฉพาะแอดมิน'); await fn(); await syncFromSupabase(true); app.toast('บันทึกระบบกลางสำเร็จ','success'); }
+      catch(e){app.toast(e.message || String(e),'error'); console.error(e);}
+      finally{savingContent=false;}
+    }
+    function validateCategory(name, old = null) {
+      if (!name || name.length > 80) throw Error('ชื่อหมวดหมู่ต้องมี 1–80 ตัวอักษร');
+      if (['ทั้งหมด','ฉากอันคัท','ไม่จัดหมวดหมู่'].includes(name) || app.state.categories.some(c => c !== old && c.toLowerCase() === name.toLowerCase())) throw Error('ชื่อหมวดหมู่ซ้ำหรือเป็นชื่อสงวน');
+    }
+    app.addCustomCategory = () => { const name=val('adm-new-category-name'); return writeContent(async()=>{
+      validateCategory(name);
+      const {error}=await client.rpc('series_admin_add_category',{new_name:name});if(error)throw error;
+    }); };
+    app.renameCategory = idx => {const old=app.state.categories[idx];if(!old)return;const raw=prompt('แก้ไขชื่อหมวดหมู่ — ซีรีส์ในหมวดจะเปลี่ยนชื่อหมวดตาม',old);if(raw===null||raw.trim()===old)return;return writeContent(async()=>{const name=raw.trim();validateCategory(name,old);const {error}=await client.rpc('series_admin_rename_category',{old_name:old,new_name:name});if(error)throw error;});};
+    app.deleteCategoryAt = idx => {const name=app.state.categories[idx];if(!name)return;if(!confirm('ลบหมวด "'+name+'"? ซีรีส์และวิดีโอจะไม่ถูกลบ หากไม่มีหมวดอื่นจะอยู่ในซีรีส์ทั้งหมด'))return;return writeContent(async()=>{const {error}=await client.rpc('series_admin_delete_category',{old_name:name});if(error)throw error;});};
+    app.savePlans = () => {
+      const options={};for(const key of ['day','week']){const price=Number(val('plan-'+key+'-price'));const active=!!document.getElementById('plan-'+key+'-active')?.checked; if((active||price!==0)&&(!Number.isFinite(price)||price<1||price>100000||Math.abs(price*100-Math.round(price*100))>1e-6)){app.toast('กรุณาใส่ราคาที่ถูกต้องสำหรับรายวันและรายสัปดาห์','error');return;}options[key]={price:price||null,active};}
+      const monthly=Number(val('plan-month-price'));if(!Number.isFinite(monthly)||monthly<1||monthly>100000||Math.abs(monthly*100-Math.round(monthly*100))>1e-6){app.toast('กรุณาใส่ราคารายเดือนที่ถูกต้อง','error');return;}
+      return writeContent(async()=>{const {error}=await client.rpc('series_admin_save_plans',{monthly_price:monthly,options});if(error)throw error;});
+    };
+    app.createSeries = () => writeContent(async()=>{
+      const title=val('adm-new-series-title'); if(!title) throw new Error('กรุณากรอกชื่อเรื่อง');
+      const categories=[...document.querySelectorAll('[name=new-series-category]:checked')].map(e=>e.value);
+      const description=val('adm-new-series-desc'),is_uncut=!!document.getElementById('adm-new-series-uncut')?.checked;
+      const poster=await window.uploadAdminImage(val('adm-new-series-poster'),`series/${crypto.randomUUID()}.jpg`);
+      const {error}=await client.from('series').insert({id:crypto.randomUUID(),title,category:categories[0]||null,category_names:categories,poster_url:poster,description,is_uncut});if(error)throw error;
+    });
+    app.editSeries = id => {
+      const s=app.state.series.find(x=>x.id===id);if(!s)return;
+      const old=document.getElementById('edit-series-dialog');if(old)old.remove();
+      const d=document.createElement('dialog');d.id='edit-series-dialog';d.className='fixed inset-0 m-auto w-[94vw] max-w-lg max-h-[90dvh] overflow-auto bg-luxury-card text-white border border-luxury-pink/40 rounded-2xl p-5 backdrop:bg-black/80';
+      const esc=app.escapeHTML.bind(app);
+      d.innerHTML=`<form class="space-y-4"><h2 class="font-bold text-luxury-pink">แก้ไขข้อมูลซีรีส์</h2><label class="block text-xs text-gray-300">ชื่อเรื่อง<input name="title" required value="${esc(s.title)}" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1"></label><label class="block text-xs text-gray-300">เรื่องย่อซีรีส์ (แสดงใต้คลิปทุกตอน)<textarea name="desc" rows="6" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1">${esc(s.description)}</textarea></label><div><p class="text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${app.state.categories.map(c=>`<label class="flex items-center gap-2 text-xs bg-white/5 p-2 rounded-lg"><input type="checkbox" name="category" value="${esc(c)}" ${(s.categories||[]).includes(c)?'checked':''}>${esc(c)}</label>`).join('')||'<p class="text-sm text-gray-400">ยังไม่มีหมวดหมู่</p>'}</div></div><div class="flex justify-end gap-2"><button type="button" class="cancel bg-white/10 rounded-lg px-4 py-2 text-sm">ยกเลิก</button><button type="submit" class="gold-pink-gradient rounded-lg px-4 py-2 font-bold text-black text-sm">บันทึก</button></div></form>`;
+      d.querySelector('.cancel').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());
+      d.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const title=String(f.get('title')).trim();if(!title)return;const categories=f.getAll('category');const description=String(f.get('desc')).trim();d.close();return writeContent(async()=>{const {error}=await client.from('series').update({title,description,category:categories[0]||null,category_names:categories}).eq('id',id).select('id').single();if(error)throw error;});};
+      document.body.append(d);d.showModal();
+    };
+    app.deleteSeries = id => {if(!confirm('ลบเรื่องนี้?'))return;return writeContent(async()=>{const {error}=await client.from('series').delete().eq('id',id).select('id').single();if(error)throw error;});};
+    app.createEpisode = () => writeContent(async()=>{
+      const seriesId=val('adm-ep-series-select'),title=val('adm-ep-title-input'),desc='';
+      if(!seriesId||!title)throw new Error('กรุณาเลือกเรื่องและกรอกชื่อตอน');
+      const raw=val('adm-ep-url-input');
+      const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let videoUrl;
+      if(uuid.test(raw)) videoUrl='https://iframe.mediadelivery.net/embed/843150/'+raw;
+      else {
+        let u;try{u=new URL(raw);}catch{throw new Error('กรุณาใส่ Bunny Video ID หรือ URL ที่ถูกต้อง');}
+        const parts=u.pathname.split('/').filter(Boolean);
+        if(u.protocol==='https:'&&u.hostname==='iframe.mediadelivery.net'&&parts.length===3&&parts[0]==='embed'&&parts[1]==='843150'&&uuid.test(parts[2])) videoUrl='https://iframe.mediadelivery.net/embed/843150/'+parts[2];
+        else {const match=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);const fileId=match?.[1]||u.searchParams.get('id');if(u.protocol!=='https:'||u.hostname!=='drive.google.com'||!fileId||!/^[A-Za-z0-9_-]+$/.test(fileId))throw new Error('กรุณาใช้ Bunny Video ID, Embed URL หรือ Google Drive');videoUrl='https://drive.google.com/file/d/'+fileId+'/preview';}
+      }
+      const eps=app.state.series.find(s=>s.id===seriesId)?.episodes||[];const num=Math.max(0,...eps.map(e=>Number(e.num)||0))+1;
+      const {error}=await client.from('episodes').insert({id:crypto.randomUUID(),series_id:seriesId,ep_number:num,title,description:desc,video_url:videoUrl,is_uncut:!!document.getElementById('adm-ep-uncut-check')?.checked});if(error)throw error;
+    });
+    const origToggleEpisodeUncut = app.toggleEpisodeUncut.bind(app);
+    app.toggleEpisodeUncut = async function (seriesId, episodeId) {
+      origToggleEpisodeUncut(seriesId, episodeId);
+      const target = this.state.series.find((s) => s.id === seriesId);
+      const ep = target?.episodes?.find((e) => e.id === episodeId);
+      if (!ep) return;
+      try {
+        const { error } = await client.from("episodes").update({ is_uncut: ep.isUncut }).eq("id", episodeId);
+        if (error) throw error;
+      } catch (err) {
+        console.error("เปลี่ยนสถานะตอนบน Supabase ไม่สำเร็จ:", err);
+        app.toast("เปลี่ยนสถานะตอนบน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+      }
+    };
+
+    const origDeleteEpisode = app.deleteEpisode.bind(app);
+    app.deleteEpisode = async function (seriesId, episodeId) {
+      origDeleteEpisode(seriesId, episodeId);
+      try {
+        const { error } = await client.from("episodes").delete().eq("id", episodeId);
+        if (error) throw error;
+      } catch (err) {
+        console.error("ลบตอนบน Supabase ไม่สำเร็จ:", err);
+        app.toast("ลบตอนบน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+      }
+    };
+
+    const origToggleMemberVip = app.toggleMemberVip.bind(app);
+    app.toggleMemberVip = async function (userId) {
+      origToggleMemberVip(userId);
+      const user = this.state.users.find((u) => u.id === userId);
+      if (!user) return;
+      try {
+        const { error } = await client
+          .from("member_profiles")
+          .update({
+            is_vip: Boolean(user.isVip),
+            vip_expires_at: user.vipExpiresAt ? new Date(Number(user.vipExpiresAt)).toISOString() : null,
+            updated_at: new Date().toISOString()
+          })
+          .eq("user_id", userId);
+        if (error) throw error;
+      } catch (err) {
+        console.error(err);
+        app.toast("อัปเดตสิทธิ์สมาชิกบน Supabase ไม่สำเร็จ: " + (err.message || ""), "error");
+      }
+    };
+
+    injectLogoutButton();
+    const { data: { session } } = await client.auth.getSession();
+    if (session?.user && (await checkIsAdmin())) {
+      setLoginModalVisible(false);
+      await syncFromSupabase();
+
+      // Live refresh for admin screens when another browser/device changes database rows.
+      if (!window.__adminRealtimeChannel) {
+        window.__adminRealtimeChannel = client
+          .channel("admin-live-sync")
+          .on("postgres_changes", { event: "*", schema: "public", table: "site_settings" }, syncFromSupabase)
+          .on("postgres_changes", { event: "*", schema: "public", table: "categories" }, syncFromSupabase)
+          .on("postgres_changes", { event: "*", schema: "public", table: "series" }, syncFromSupabase)
+          .on("postgres_changes", { event: "*", schema: "public", table: "episodes" }, syncFromSupabase)
+          .on("postgres_changes", { event: "*", schema: "public", table: "payment_slips" }, syncFromSupabase)
+          .on("postgres_changes", { event: "*", schema: "public", table: "member_profiles" }, syncFromSupabase)
+          .subscribe((status) => {
+            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              console.error("Admin realtime subscription:", status);
+            }
+          });
+      }
+    } else {
+      setLoginModalVisible(true);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAdminSupabaseWiring);
+  } else {
+    initAdminSupabaseWiring();
+  }
+})();
+</script>
+<!-- โมดอลตั้งรหัสผ่านใหม่เมื่อเปิดลิงก์รีเซ็ตจากอีเมล (PASSWORD_RECOVERY) -->
+<div id="sb-admin-recovery-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden" style="display: none;">
+  <div class="bg-luxury-card border border-luxury-gold/40 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-bold gold-pink-text">ตั้งรหัสผ่านแอดมินใหม่</h2>
+      <span class="text-[11px] text-luxury-gold">Password Recovery</span>
+    </div>
+    <p class="text-xs text-gray-300">ยืนยันลิงก์รีเซ็ตเรียบร้อยแล้ว กรุณากรอกรหัสผ่านใหม่สำหรับบัญชีแอดมิน</p>
+    <form id="sb-admin-recovery-form" class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-300 mb-1">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label>
+        <input id="sb-admin-new-password" type="password" required minlength="6" placeholder="รหัสผ่านใหม่"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-luxury-surface border border-white/15 text-sm text-white focus:outline-none focus:border-luxury-pink" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-300 mb-1">ยืนยันรหัสผ่านใหม่อีกครั้ง</label>
+        <input id="sb-admin-confirm-password" type="password" required minlength="6" placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-luxury-surface border border-white/15 text-sm text-white focus:outline-none focus:border-luxury-pink" />
+      </div>
+      <button id="sb-admin-recovery-btn" type="submit"
+        class="w-full py-2.5 rounded-xl gold-pink-gradient text-black font-bold text-sm hover:opacity-95">
+        บันทึกรหัสผ่านใหม่
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  function getSupabaseClient() {
+    if (window.sb) return window.sb;
+    if (typeof sb !== "undefined") return sb;
+    return null;
+  }
+
+  function showToast(msg, type = "info") {
+    if (window.adminApp && typeof window.adminApp.toast === "function") {
+      window.adminApp.toast(msg, type);
+    } else {
+      alert(msg);
+    }
+  }
+
+  function setRecoveryModalVisible(show) {
+    const recoveryModal = document.getElementById("sb-admin-recovery-modal");
+    const loginModal = document.getElementById("sb-admin-login-modal");
+    if (!recoveryModal) return;
+
+    recoveryModal.classList.toggle("hidden", !show);
+    recoveryModal.style.display = show ? "flex" : "none";
+
+    if (show && loginModal) {
+      loginModal.classList.add("hidden");
+      loginModal.style.display = "none";
+    }
+  }
+
+  function bindRecoveryEvents() {
+    const client = getSupabaseClient();
+    if (!client) return;
+
+    const recoveryForm = document.getElementById("sb-admin-recovery-form");
+    const recoveryBtn = document.getElementById("sb-admin-recovery-btn");
+
+    // ดักจับเหตุการณ์ PASSWORD_RECOVERY เมื่อเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมล
+    client.auth.onAuthStateChange((event, session) => {
+      const hashHasRecovery = window.location.hash.includes("type=recovery");
+      if (event === "PASSWORD_RECOVERY" || (hashHasRecovery && session)) {
+        setRecoveryModalVisible(true);
+      }
+    });
+
+    // กรณีลิงก์แนบ type=recovery มาใน hash ตอนเปิดหน้า
+    if (window.location.hash.includes("type=recovery")) {
+      setRecoveryModalVisible(true);
+    }
+
+    recoveryForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const newPassword = document.getElementById("sb-admin-new-password")?.value || "";
+      const confirmPassword = document.getElementById("sb-admin-confirm-password")?.value || "";
+
+      if (newPassword.length < 6) {
+        showToast("รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร", "error");
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showToast("รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน", "error");
+        return;
+      }
+
+      try {
+        if (recoveryBtn) {
+          recoveryBtn.disabled = true;
+          recoveryBtn.textContent = "กำลังบันทึกรหัสผ่าน...";
+        }
+
+        const { error } = await client.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+
+        recoveryForm.reset();
+        setRecoveryModalVisible(false);
+
+        // ล้าง hash ใน URL เพื่อไม่ให้ค้างสถานะ recovery
+        if (window.location.hash) {
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+
+        showToast("เปลี่ยนรหัสผ่านแอดมินสำเร็จแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่", "success");
+
+        const loginModal = document.getElementById("sb-admin-login-modal");
+        if (loginModal) {
+          loginModal.classList.remove("hidden");
+          loginModal.style.display = "flex";
+        }
+      } catch (err) {
+        console.error("updateUser password error:", err);
+        showToast(err?.message || "ไม่สามารถอัปเดตรหัสผ่านได้ ลิงก์อาจหมดอายุ", "error");
+      } finally {
+        if (recoveryBtn) {
+          recoveryBtn.disabled = false;
+          recoveryBtn.textContent = "บันทึกรหัสผ่านใหม่";
+        }
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindRecoveryEvents);
+  } else {
+    bindRecoveryEvents();
+  }
+})();
+</script>
+</body>
+</html>
