@@ -297,10 +297,10 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 .galaxy-backdrop{position:absolute;inset:-3%;background-size:cover;background-position:center;z-index:-3;animation:galaxy-drift var(--intro-duration,30s) linear both}
 .galaxy-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;opacity:0;background:transparent;z-index:-2;pointer-events:none}
 #galaxy-intro.galaxy-video-active .galaxy-video{opacity:1}
-/* When video is playing, show a clean pastel surround instead of the galaxy fallback.
-   The fallback image returns automatically if the video cannot play. */
-#galaxy-intro.galaxy-video-active{background:linear-gradient(135deg,#f9e5f1 0%,#e9ddfa 52%,#f4e1f0 100%)}
-#galaxy-intro.galaxy-video-active :is(.galaxy-backdrop,.galaxy-shade,.galaxy-meteor,.galaxy-sparkle){display:none!important}
+/* Keep the selected video scene isolated before playback, during buffering and through exit. */
+#galaxy-intro.galaxy-video-scene{background:linear-gradient(135deg,#f9e5f1 0%,#e9ddfa 52%,#f4e1f0 100%)}
+#galaxy-intro.galaxy-video-scene::backdrop{background:transparent}
+#galaxy-intro.galaxy-video-scene :is(.galaxy-backdrop,.galaxy-shade,.galaxy-meteor,.galaxy-sparkle){display:none!important}
 .galaxy-shade{position:absolute;inset:0;background:radial-gradient(ellipse at center,#0d062616 10%,#11072455 71%,#0a0619ad);z-index:-2}
 .galaxy-center{position:absolute;inset:0;display:grid;place-items:center;padding:clamp(22px,6vw,70px)}
 .galaxy-mark{display:block;width:min(92vw,980px);max-height:73dvh;object-fit:contain;filter:drop-shadow(0 0 16px #bc7fff70);animation:mark-arrive var(--intro-duration,30s) cubic-bezier(.19,.67,.3,1) both;will-change:transform,opacity}
@@ -428,8 +428,8 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
     }
     function fallbackVideo(){
         if(!active||!videoMode||ending())return;
-        stopVideo();dialog.style.setProperty('--intro-duration',duration+'s');refreshSound();
-        armFinish(duration);if(config.musicEnabled!==false)tryMusic();
+        // Never bring the old galaxy artwork back when the selected video fails.
+        finish(true);
     }
     async function requestVideoPlay(){
         if(!active||!videoMode||ending())return;
@@ -441,8 +441,11 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
         if(!immediate&&ending())return;
         clearTimeout(fadeTimer);clearTimeout(endTimer);clearTimeout(videoWatchdog);
         if(!immediate){dialog.classList.add('is-ending');endTimer=setTimeout(()=>finish(true),800);return;}
-        active=false;stopAudio();stopVideo();dialog.classList.remove('is-ending');
+        active=false;
+        // Remove the dialog before clearing the video scene so no fallback can flash.
         if(dialog.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
+        stopAudio();stopVideo();dialog.classList.remove('is-ending');
+        dialog.classList.remove('galaxy-video-scene');
         document.documentElement.classList.remove('intro-lock');
         const callback=pendingAfterClose;pendingAfterClose=null;
         if(callback)callback();
@@ -453,14 +456,18 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
         if(window.__skipGalaxyForAuth||(!preview&&st.enabled===false))return;
         if(!preview){try{if(sessionStorage.getItem(storageKey))return;}catch{}}
         duration=Math.min(60,Math.max(5,Number(st.duration)||30));
-        const videoURL=st.backgroundEnabled!==false&&st.backgroundType==='video'?safeURL(st.video):'';
+        const wantsVideo=st.backgroundEnabled!==false&&st.backgroundType==='video';
+        const videoURL=wantsVideo?safeURL(st.video):'';
+        if(wantsVideo&&!videoURL)return;
         videoMode=!!videoURL;
         dialog.style.setProperty('--intro-duration',(endsWithVideo()?60:duration)+'s');
         dialog.classList.toggle('galaxy-no-background',st.backgroundEnabled===false);
-        if(st.backgroundEnabled!==false){
-            bg.style.backgroundImage='url("'+defaultAssets.background+'")';
+        dialog.classList.toggle('galaxy-video-scene',videoMode);
+        bg.style.backgroundImage='none';
+        if(st.backgroundEnabled!==false&&!videoMode){
             const bgURL=safeURL(st.background);
-            if(bgURL){const probe=new Image();probe.onload=()=>{bg.style.backgroundImage='url('+JSON.stringify(bgURL)+')';};probe.src=bgURL;}
+            // Load the chosen image directly instead of briefly displaying the default image.
+            bg.style.backgroundImage='url('+JSON.stringify(bgURL||defaultAssets.background)+')';
         }
         const showTitle=st.titleEnabled!==false, textMode=st.titleMode==='text';
         logo.hidden=!showTitle||textMode;
@@ -502,6 +509,9 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
         }else if(audio.paused)tryMusic();else stopAudio();
     });
     videoPlay.addEventListener('click',()=>requestVideoPlay());
+    video.addEventListener('loadeddata',()=>{
+        if(active&&videoMode&&!ending())dialog.classList.add('galaxy-video-active');
+    });
     video.addEventListener('playing',()=>{
         if(!active||!videoMode||ending())return;
         clearTimeout(videoWatchdog);
@@ -525,8 +535,9 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
         isOpen:()=>active,
         afterClose(callback){if(active)pendingAfterClose=callback;else callback();}
     };
-    // Offline/network fallback: never keep visitors waiting for a settings request.
-    document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{if(!initialized){let cached;try{cached=JSON.parse(localStorage.getItem(appearanceCache));}catch{}start(updateTheme(cached));}},preview?6500:2200),{once:true});
+    // Only fresh server settings can start an intro. Cached settings may contain an old scene.
+    // If the catalog is slow/offline, skip the intro and restore cached theme colors only.
+    document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{if(!initialized){initialized=true;let cached;try{cached=JSON.parse(localStorage.getItem(appearanceCache));}catch{}updateTheme(cached);}},preview?8000:5000),{once:true});
 })();
 </script>
 
