@@ -297,7 +297,10 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 .galaxy-backdrop{position:absolute;inset:-3%;background-size:cover;background-position:center;z-index:-3;animation:galaxy-drift var(--intro-duration,30s) linear both}
 .galaxy-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;opacity:0;background:transparent;z-index:-2;pointer-events:none}
 #galaxy-intro.galaxy-video-active .galaxy-video{opacity:1}
-#galaxy-intro.galaxy-video-active :is(.galaxy-shade,.galaxy-meteor,.galaxy-sparkle){display:none!important}
+/* When video is playing, show a clean pastel surround instead of the galaxy fallback.
+   The fallback image returns automatically if the video cannot play. */
+#galaxy-intro.galaxy-video-active{background:linear-gradient(135deg,#f9e5f1 0%,#e9ddfa 52%,#f4e1f0 100%)}
+#galaxy-intro.galaxy-video-active :is(.galaxy-backdrop,.galaxy-shade,.galaxy-meteor,.galaxy-sparkle){display:none!important}
 .galaxy-shade{position:absolute;inset:0;background:radial-gradient(ellipse at center,#0d062616 10%,#11072455 71%,#0a0619ad);z-index:-2}
 .galaxy-center{position:absolute;inset:0;display:grid;place-items:center;padding:clamp(22px,6vw,70px)}
 .galaxy-mark{display:block;width:min(92vw,980px);max-height:73dvh;object-fit:contain;filter:drop-shadow(0 0 16px #bc7fff70);animation:mark-arrive var(--intro-duration,30s) cubic-bezier(.19,.67,.3,1) both;will-change:transform,opacity}
