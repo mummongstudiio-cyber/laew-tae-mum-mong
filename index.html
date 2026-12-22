@@ -2125,6 +2125,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
       }
     }
     app.catalogReceived = true;
+    window.SiteFestiveEffects?.apply(catalog.settings?.siteAppearance);
     app.renderAll();
     const home = document.getElementById("view-home");
     const loading = document.getElementById("home-loading");
@@ -2330,6 +2331,100 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  renderPlans();
  sb.auth.onAuthStateChange((event)=>{setTimeout(async()=>{try{await syncProfile();app.renderAll();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
  setInterval(async()=>{try{const was=app.isVip();await syncProfile();if(was&&!app.isVip()||app.activeView==='watch'&&!app.isVip())app.renderAll();}catch{profile=null;app.renderAll();}},15000);setInterval(refreshPublicCatalog,60000);
+})();
+</script>
+<style id="festive-effects-style">
+#festive-fall-layer,#festive-click-layer{position:fixed;inset:0;pointer-events:none!important;overflow:hidden;contain:strict;user-select:none;-webkit-user-select:none}
+#festive-fall-layer{z-index:45}
+#festive-click-layer{z-index:85}
+#festive-fall-layer[hidden],#festive-click-layer[hidden]{display:none!important}
+.festive-particle{position:absolute;display:block;line-height:1;pointer-events:none;will-change:transform,opacity;font-family:Arial,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.festive-snow{color:#fff;text-shadow:0 0 2px #9cb6d3,0 0 5px #8db6d6}
+.festive-star{color:#ffe493;text-shadow:0 0 3px #c28f35,0 0 7px #ffe3a1}
+.festive-sakura{color:#ed8eb3;text-shadow:0 0 3px #ffcae0}
+.festive-falling{top:-36px;animation:festive-fall var(--time) linear var(--delay) infinite}
+@keyframes festive-fall{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:0} 8%{opacity:var(--opacity)} 50%{transform:translate3d(var(--sway),52vh,0) rotate(130deg)} 92%{opacity:var(--opacity)} 100%{transform:translate3d(var(--drift),calc(100vh + 72px),0) rotate(280deg);opacity:0}}
+.festive-burst{animation:festive-burst 780ms cubic-bezier(.12,.64,.3,1) both}
+@keyframes festive-burst{0%{transform:translate3d(-50%,-50%,0) scale(.35);opacity:1} 25%{opacity:1} 100%{transform:translate3d(var(--x),var(--y),0) rotate(var(--rot)) scale(.65);opacity:0}}
+@media(prefers-reduced-motion:reduce){#festive-fall-layer,#festive-click-layer{display:none!important}}
+</style>
+<script id="festive-effects-script">
+(()=>{
+  'use strict';
+  // Decorative only. Settings are read from the existing public site_settings row.
+  const d=document, reduced=matchMedia('(prefers-reduced-motion: reduce)'), mobile=matchMedia('(max-width: 640px)');
+  const types=['snow','star','sakura'];
+  const glyphs={snow:['❄','❅','❆','•'],star:['✦','✧','★','⋆'],sakura:['🌸','❀','✿']};
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const between=(a,b)=>a+Math.random()*(b-a);
+  function layer(id){const el=d.createElement('div');el.id=id;el.hidden=true;el.setAttribute('aria-hidden','true');d.body.append(el);return el;}
+  const fall=layer('festive-fall-layer'), burst=layer('festive-click-layer');
+  let config={fall:false,types:[],density:50,click:false,clickType:'star'}, lastKey='';
+  const visible=id=>{const el=d.getElementById(id);return !!el&&!el.hidden&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none';};
+  function blocked(){return d.hidden||reduced.matches||!!d.querySelector('dialog[open]')||visible('security-shield-overlay')||!!d.fullscreenElement||!!d.webkitFullscreenElement;}
+  function particle(kind,mode){const el=d.createElement('span');el.className='festive-particle festive-'+kind+' festive-'+mode;el.textContent=pick(glyphs[kind]);return el;}
+  function update(){
+    const stop=blocked(), home=visible('view-home');
+    const show=!stop&&config.fall&&config.types.length>0&&home&&!visible('auth-modal')&&!visible('vip-modal')&&d.getElementById('view-home')?.getAttribute('aria-busy')!=='true';
+    const count=Math.max(config.types.length,Math.round((mobile.matches?20:42)*config.density/100));
+    const key=show?JSON.stringify([config.types,count]):'';
+    if(key!==lastKey){
+      lastKey=key;fall.replaceChildren();
+      if(show){
+        const fragment=d.createDocumentFragment();
+        for(let i=0;i<count;i++){
+          const kind=config.types[i%config.types.length], el=particle(kind,'falling'),time=between(8,19);
+          el.style.left=between(0,100)+'%';el.style.fontSize=between(kind==='sakura'?13:10,kind==='sakura'?24:20)+'px';
+          el.style.setProperty('--time',time+'s');el.style.setProperty('--delay',-between(0,time)+'s');
+          el.style.setProperty('--sway',between(-45,45)+'px');el.style.setProperty('--drift',between(-60,60)+'px');
+          el.style.setProperty('--opacity',between(.45,.87));fragment.append(el);
+        }
+        fall.append(fragment);
+      }
+    }
+    fall.hidden=!show;
+    const allowClick=!stop&&config.click;
+    burst.hidden=!allowClick;
+    if(!allowClick)burst.replaceChildren();
+  }
+  function apply(a){
+    a=a||{};
+    config={fall:a.fallEnabled===true,types:types.filter(t=>t==='snow'?a.fallSnow!==false:t==='star'?a.fallStar===true:a.fallSakura===true),
+      density:Math.min(100,Math.max(5,Number(a.fallDensity)||50)),click:a.clickEnabled===true,
+      clickType:[...types,'mix'].includes(a.clickType)?a.clickType:'star'};
+    update();
+  }
+  d.addEventListener('click',event=>{
+    if(!config.click||blocked()||!(event.target instanceof Element))return;
+    const target=event.target.closest('button, [role="button"], input[type="button"], input[type="submit"], a[href]');
+    if(!target||target.matches(':disabled,[aria-disabled="true"]')||target.closest('#protected-video-wrapper'))return;
+    if(target.tagName==='A'&&!target.classList.contains('rounded-xl')&&!target.classList.contains('rounded-lg')&&!target.classList.contains('rounded-full')&&target.getAttribute('role')!=='button')return;
+    const rect=target.getBoundingClientRect();
+    const x=event.detail===0?rect.left+rect.width/2:event.clientX,y=event.detail===0?rect.top+rect.height/2:event.clientY;
+    burst.hidden=false;
+    const amount=mobile.matches?9:13;
+    while(burst.childElementCount+amount>60)burst.firstElementChild?.remove();
+    for(let i=0;i<amount;i++){
+      const kind=config.clickType==='mix'?pick(types):config.clickType, el=particle(kind,'burst');
+      const angle=i/amount*Math.PI*2+between(-.25,.25), radius=between(35,mobile.matches?75:100);
+      el.style.left=x+'px';el.style.top=y+'px';el.style.fontSize=between(12,23)+'px';
+      el.style.setProperty('--x',Math.cos(angle)*radius+'px');el.style.setProperty('--y',Math.sin(angle)*radius+'px');
+      el.style.setProperty('--rot',between(-180,180)+'deg');
+      el.addEventListener('animationend',()=>el.remove(),{once:true});setTimeout(()=>el.remove(),1000);
+      burst.append(el);
+    }
+  },{capture:true,passive:true});
+  // Observe only relevant visibility changes; never observe particle mutations.
+  const observer=new MutationObserver(update);
+  const observe=el=>{if(el)observer.observe(el,{attributes:true,attributeFilter:['class','hidden','open','aria-busy','style']});};
+  ['view-home','view-watch','galaxy-intro','auth-modal','vip-modal','security-shield-overlay'].forEach(id=>observe(d.getElementById(id)));
+  const dialogObserver=new MutationObserver(records=>{let changed=false;for(const record of records)for(const node of [...record.addedNodes,...record.removedNodes])if(node instanceof Element&&node.matches('dialog')){observe(node);changed=true;}if(changed)update();});
+  dialogObserver.observe(d.body,{childList:true});
+  d.addEventListener('visibilitychange',update);d.addEventListener('fullscreenchange',update);d.addEventListener('webkitfullscreenchange',update);
+  for(const media of [reduced,mobile]){if(media.addEventListener)media.addEventListener('change',update);else media.addListener(update);}
+  window.SiteFestiveEffects={apply};
+  // Initial network request may already have completed in an unusually fast environment.
+  if(window.app?.catalogReceived)apply(window.app.state.settings?.siteAppearance);
 })();
 </script></body>
 </html>
