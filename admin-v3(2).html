@@ -843,6 +843,29 @@ target.episodes.push({
                     </div>
                     <button type="button" onclick="adminApp.resetAppearanceColors()" class="text-xs text-luxury-pink underline">คืนสีชมพู–ม่วงค่าเริ่มต้น</button>
                   </div>
+                  <div class="p-4 rounded-xl bg-luxury-surface border border-luxury-pink/30 space-y-4">
+                    <h3 class="text-sm font-bold text-white">เอฟเฟกต์ตกแต่งหน้าเว็บไซต์</h3>
+                    <label class="flex gap-2 items-center text-sm text-white"><input id="appearance-fall-enabled" type="checkbox" ${a.fallEnabled===true?'checked':''}> เปิดเอฟเฟกต์ตกจากด้านบน</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <label class="flex gap-2 items-center text-xs text-white bg-black/20 p-3 rounded-lg"><input id="appearance-fall-snow" type="checkbox" ${a.fallSnow!==false?'checked':''}> ❄️ หิมะตก</label>
+                      <label class="flex gap-2 items-center text-xs text-white bg-black/20 p-3 rounded-lg"><input id="appearance-fall-star" type="checkbox" ${a.fallStar===true?'checked':''}> ⭐ ดาวตก</label>
+                      <label class="flex gap-2 items-center text-xs text-white bg-black/20 p-3 rounded-lg"><input id="appearance-fall-sakura" type="checkbox" ${a.fallSakura===true?'checked':''}> 🌸 ดอกซากุระ</label>
+                    </div>
+                    <p class="text-[11px] text-gray-400">เลือกพร้อมกันได้หลายแบบ • แสดงบนหน้ารวมซีรีส์เท่านั้น หยุดขณะเปิด Intro, หน้าต่างสมาชิก หรือหน้ารับชม</p>
+                    <label class="block text-xs text-gray-200">ความหนาแน่น
+                      <input id="appearance-fall-density" type="range" min="5" max="100" step="5" value="${Math.min(100,Math.max(5,Number(a.fallDensity)||50))}" class="w-full accent-pink-400 mt-2" oninput="document.getElementById('appearance-density-value').textContent=this.value+'%'">
+                      <span id="appearance-density-value" class="text-luxury-pink">${Math.min(100,Math.max(5,Number(a.fallDensity)||50))}%</span>
+                    </label>
+                    <div class="border-t border-white/10 pt-3 space-y-3">
+                      <label class="flex gap-2 items-center text-sm text-white"><input id="appearance-click-enabled" type="checkbox" ${a.clickEnabled===true?'checked':''}> เปิดเอฟเฟกต์เมื่อกดปุ่ม</label>
+                      <label class="block text-xs text-gray-200">รูปแบบเอฟเฟกต์
+                        <select id="appearance-click-type" class="${inputClass} mt-1">
+                          ${[['star','⭐ ดาว'],['snow','❄️ หิมะ'],['sakura','🌸 ดอกซากุระ'],['mix','✨ ผสมทั้งสามแบบ']].map(([value,label])=>`<option value="${value}" ${(a.clickType||'star')===value?'selected':''}>${label}</option>`).join('')}
+                        </select>
+                      </label>
+                    </div>
+                    <p class="text-[11px] text-gray-400">บันทึกแล้วเปิดหน้าเว็บหลักเพื่อดูผล • เอฟเฟกต์ไม่ขวางการกดปุ่ม และเคารพการตั้งค่าลดการเคลื่อนไหวของอุปกรณ์</p>
+                  </div>
                 </fieldset>
                 <div id="appearance-status" role="status" class="text-xs text-gray-300"></div>
                 <button id="appearance-save" type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl gold-pink-gradient text-black font-bold text-sm">บันทึกการตกแต่งเว็บไซต์</button>
@@ -1265,9 +1288,17 @@ if (!app || !client) {
         backgroundType:d('appearance-background-type').value==='video'?'video':'image',
         videoAudioEnabled:d('appearance-video-audio').checked,
         videoEndMode:d('appearance-video-end').value==='duration'?'duration':'ended',
-        videoFit:d('appearance-video-fit').value==='cover'?'cover':'contain'};
+        videoFit:d('appearance-video-fit').value==='cover'?'cover':'contain',
+        fallEnabled:d('appearance-fall-enabled').checked,
+        fallSnow:d('appearance-fall-snow').checked,
+        fallStar:d('appearance-fall-star').checked,
+        fallSakura:d('appearance-fall-sakura').checked,
+        fallDensity:Number(d('appearance-fall-density').value),
+        clickEnabled:d('appearance-click-enabled').checked,
+        clickType:d('appearance-click-type').value};
       const files={};
       try{
+        if(a.fallEnabled&&!a.fallSnow&&!a.fallStar&&!a.fallSakura)throw Error('กรุณาเลือกเอฟเฟกต์ตกอย่างน้อยหนึ่งแบบ หรือปิดเอฟเฟกต์ตก');
         if(a.titleEnabled&&a.titleMode==='text'&&!a.titleFirst&&!a.titleSecond)throw Error('กรุณากรอกชื่ออย่างน้อยหนึ่งบรรทัด หรือปิดการแสดงชื่อ');
         for(const key of ['themeBg','frame','text']){
           const value=d('appearance-'+key).value;if(!/^#[0-9a-f]{6}$/i.test(value))throw Error('กรุณาเลือกสีให้ถูกต้อง');a[key]=value;
@@ -1309,7 +1340,7 @@ if (!app || !client) {
         app.state.settings={...app.state.settings,...confirmed.data};
         persistAdminState(app.state);form.dataset.dirty='false';
         if(app.tab==='appearance')app.render();
-        app.toast('บันทึกหน้า Intro และโทนสีบน Supabase แล้ว','success');
+        app.toast('บันทึกหน้า Intro โทนสี และเอฟเฟกต์บน Supabase แล้ว','success');
       }catch(err){console.error(err);status.textContent='ยังบันทึกไม่สำเร็จ: '+err.message;app.toast(err.message,'error');}
       finally{appearanceSaving=false;button.disabled=false;button.textContent='บันทึกการตกแต่งเว็บไซต์';fieldset.disabled=false;}
     };
