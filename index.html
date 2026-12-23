@@ -112,6 +112,39 @@
         }
         #hero-banner-img:not([src]), #hero-banner-img[src=""] { display: none; }
 
+        /* Homepage recommendation carousel and horizontal category shelves */
+        #hero-cover-wrap{position:relative; width:100%; overflow:hidden}
+        #hero-cover-button{display:block;width:100%;border:0;background:transparent;text-align:center}
+        #hero-cover-button:not(:disabled){cursor:pointer}
+        #hero-cover-button:disabled{cursor:default}
+        #hero-cover-wrap.is-slideshow #hero-cover-button{touch-action:pan-y;aspect-ratio:16/9;background:var(--site-bg,#fce8f4)}
+        #hero-cover-wrap.is-slideshow #hero-banner-img{width:100%;height:100%;object-fit:contain}
+        #hero-cover-wrap.is-slideshow #hero-cover-button:focus-visible{outline:3px solid var(--site-accent);outline-offset:-4px}
+        .hero-slider-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1;background:#fff9fce8!important;box-shadow:0 2px 10px #28152b36}
+        #hero-prev{left:12px}#hero-next{right:12px}
+        #hero-controls[hidden], .hero-slider-arrow[hidden], #hero-featured-tag[hidden]{display:none!important}
+        #hero-controls{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 12px 0}
+        #hero-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
+        .hero-dot{width:10px;height:10px;border-radius:100px;background:var(--site-frame,#c4a3e0);border:1px solid var(--site-frame,#c4a3e0);padding:0}
+        .hero-dot[aria-current="true"]{width:24px;background:var(--site-accent,#9954b2)}
+        #hero-pause{font-size:12px;color:var(--site-accent,#9954b2);margin-left:4px;padding:4px 8px;border-radius:8px;border:1px solid var(--site-frame,#c4a3e0)}
+        #series-grid{display:block;min-width:0}
+        .series-shelf{min-width:0;margin-bottom:24px}
+        .series-shelf-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+        .series-shelf-title{font-size:17px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;color:var(--site-ink,#32213d)}
+        .series-shelf-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+        .series-shelf-more{font-size:12px;font-weight:600;color:var(--site-accent,#9954b2);margin-right:3px}
+        .series-shelf-actions .latest-rail-arrow{width:30px;height:30px;font-size:12px}
+        .series-shelf-track{display:flex;gap:12px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--site-frame) var(--site-bg);padding:3px 0 10px;align-items:stretch;-webkit-overflow-scrolling:touch}
+        .shelf-card{display:flex;flex-direction:column;flex:0 0 calc((100% - 24px)/2.35);min-width:0;scroll-snap-align:start;border:2px solid var(--site-frame,#b58cdb);border-radius:13px;background:#fffdfd;overflow:hidden;cursor:pointer;text-align:left;color:var(--site-ink,#32213d);box-shadow:0 4px 10px #663c8b15}
+        .shelf-card:hover,.shelf-card:focus-visible{border-color:var(--site-accent);outline-offset:-2px}
+        .shelf-poster{width:100%;aspect-ratio:9/16;display:block;object-fit:cover;background:#f1e4f6}
+        .series-shelf-track[data-aspect="wide"] .shelf-poster{aspect-ratio:16/9}
+        .series-shelf-track[data-aspect="wide"] .shelf-card{flex-basis:calc((100% - 12px)/1.65)}
+        .shelf-title{font-size:13px;font-weight:700;line-height:1.35;padding:9px 8px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+        @media(min-width:640px){.shelf-card{flex-basis:calc((100% - 48px)/3.5)}.series-shelf-track[data-aspect="wide"] .shelf-card{flex-basis:calc((100% - 24px)/2.6)}.series-shelf-title{font-size:20px}}
+        @media(min-width:1024px){.shelf-card{flex-basis:calc((100% - 60px)/5.1)}.series-shelf-track[data-aspect="wide"] .shelf-card{flex-basis:calc((100% - 48px)/3.8)}}
+        @media(prefers-reduced-motion:reduce){.series-shelf-track{scroll-behavior:auto}}
         /* Keep the synopsis below the video and the episode selector before comments on mobile. */
         .watch-layout {
             display: grid;
@@ -622,13 +655,20 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
         <div id="view-home" class="block" style="visibility:hidden; position:absolute; width:100%;" aria-busy="true">
             <!-- Hero Banner -->
             <section class="w-full">
-                <img id="hero-banner-img" alt="ภาพปกเว็บไซต์" decoding="async" fetchpriority="high">
+                <div id="hero-cover-wrap">
+                    <button id="hero-cover-button" type="button" disabled aria-label="รับชมซีรีส์แนะนำ">
+                        <img id="hero-banner-img" alt="ภาพปกเว็บไซต์" decoding="async" fetchpriority="high">
+                    </button>
+                    <button id="hero-prev" type="button" class="latest-rail-arrow hero-slider-arrow" aria-label="ซีรีส์ก่อนหน้า" hidden><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                    <button id="hero-next" type="button" class="latest-rail-arrow hero-slider-arrow" aria-label="ซีรีส์ถัดไป" hidden><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                </div>
+                <div id="hero-controls" hidden><div id="hero-dots" aria-label="เลือกซีรีส์แนะนำ"></div><button id="hero-pause" type="button">หยุดเลื่อน</button></div>
 
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
                     <div class="max-w-2xl space-y-4">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="px-3 py-1 rounded-full bg-luxury-pink/20 border border-luxury-pink/40 text-luxury-pink text-xs font-bold tracking-wider">
-                                EXCLUSIVE VIP CHANNEL
+                                <span id="hero-featured-tag" hidden>ซีรีส์แนะนำ · </span>EXCLUSIVE VIP CHANNEL
                             </span>
                             <span class="px-3 py-1 rounded-full bg-luxury-gold/20 border border-luxury-gold/40 text-luxury-gold text-xs font-bold">
                                 <i class="fa-solid fa-crown mr-1"></i>เฉพาะสมาชิก VIP เท่านั้น
@@ -689,7 +729,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
                     <span id="series-count-label" class="text-xs text-gray-400">กำลังโหลด...</span>
                 </div>
 
-                <div id="series-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
+                <div id="series-grid">
                     <!-- Series cards injected dynamically -->
                 </div>
             </section>
@@ -707,7 +747,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
                     <span id="uncut-count-label" class="text-xs text-luxury-gold font-medium">ทั้งหมด 0 รายการ</span>
                 </div>
 
-                <div id="uncut-series-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
+                <div id="uncut-series-grid">
                     <!-- UNCUT cards injected dynamically -->
                 </div>
             </section>
@@ -1516,7 +1556,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
           }
 
           playHeroSeries() {
-            const firstSeries = this.state.series[0];
+            const firstSeries = this.heroSlides?.[this.heroIndex]?.series || this.state.series[0];
             if (!firstSeries) return;
             this.openSeriesWatch(firstSeries.id, firstSeries.episodes?.[0]?.id || null);
           }
@@ -1602,18 +1642,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
               const annEl = document.getElementById("site-announcement-text");
               if (annEl) annEl.textContent = "รับชมตอนล่วงหน้าได้ก่อนใคร พร้อมฉาก UNCUT ที่ไม่ได้ลงหน้าเพจ";
             }
-            if (st.heroTitle) {
-              const ht = document.getElementById("hero-title");
-              if (ht) ht.textContent = st.heroTitle;
-            }
-            if (st.heroSubtitle) {
-              const hs = document.getElementById("hero-subtitle");
-              if (hs) hs.textContent = st.heroSubtitle;
-            }
-            if (st.heroPoster) {
-              const hi = document.getElementById("hero-banner-img");
-              if (hi && this.catalogReceived && hi.getAttribute("src") !== st.heroPoster) hi.src = st.heroPoster;
-            }
+            this.renderHero();
             if (st.bankInfo) {
               const pbi = document.getElementById("payment-bank-info");
               if (pbi) pbi.textContent = st.bankInfo;
@@ -1682,10 +1711,97 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             }
           }
 
+          renderHero() {
+            const st=this.state.settings||{}, cfg=st.homeShowcase||{}, $=id=>document.getElementById(id);
+            const wrap=$('hero-cover-wrap'), cover=$('hero-cover-button'), img=$('hero-banner-img'), dots=$('hero-dots'), pause=$('hero-pause');
+            if(!wrap||!this.catalogReceived)return;
+            const list=Array.isArray(cfg.slides)?cfg.slides:[];
+            const used=new Set();
+            this.heroSlides=cfg.enabled===true?list.flatMap(item=>{
+              const series=this.state.series.find(x=>String(x.id)===String(item?.seriesId));
+              if(!series||used.has(series.id))return [];
+              used.add(series.id);
+              return [{series,image:String(item.image||series.poster||st.heroPoster||'')}];
+            }):[];
+            const key=JSON.stringify([this.heroSlides.map(x=>[x.series.id,x.series.title,x.series.description,x.image]),cfg.auto!==false,cfg.seconds]);
+            if(this.heroKey!==key){
+              const previous=this.heroSelectedId;
+              this.heroIndex=Math.max(0,this.heroSlides.findIndex(x=>x.series.id===previous));
+              this.heroKey=key;this.heroPaused=false;
+              clearInterval(this.heroTimer);
+              const seconds=Math.min(30,Math.max(3,Number(cfg.seconds)||5));
+              if(this.heroSlides.length>1&&cfg.auto!==false)this.heroTimer=setInterval(()=>{
+                if(this.heroPaused||document.hidden||this.activeView!=='home'||window.SiteIntro?.isOpen()||(window.matchMedia('(hover: hover)').matches&&wrap.matches(':hover'))||wrap.contains(document.activeElement)||$('hero-controls').contains(document.activeElement)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+                if($('view-home')?.getAttribute('aria-busy')==='true')return;
+                this.moveHero(1);
+              },seconds*1000);
+            }
+            if(!this.heroControlsBound){
+              this.heroControlsBound=true;
+              $('hero-prev').onclick=()=>this.moveHero(-1);
+              $('hero-next').onclick=()=>this.moveHero(1);
+              cover.onclick=()=>{if(Date.now()>(this.heroSwipeUntil||0))this.playHeroSeries();};
+              pause.onclick=()=>{this.heroPaused=!this.heroPaused;this.paintHero();};
+              let touch=null;
+              cover.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touch={x:e.clientX,y:e.clientY};});
+              cover.addEventListener('pointercancel',()=>{touch=null;});
+              cover.addEventListener('pointerup',e=>{
+                if(!touch)return;
+                const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch=null;
+                if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){this.heroSwipeUntil=Date.now()+600;this.moveHero(dx<0?1:-1);}
+              });
+            }
+            this.paintHero();
+          }
+
+          moveHero(delta) {
+            if(this.heroSlides?.length<2)return;
+            this.heroIndex=(this.heroIndex+delta+this.heroSlides.length)%this.heroSlides.length;
+            this.paintHero();
+          }
+
+          paintHero() {
+            const $=id=>document.getElementById(id), st=this.state.settings||{}, cfg=st.homeShowcase||{};
+            const selected=this.heroSlides?.[this.heroIndex], many=(this.heroSlides?.length||0)>1;
+            const img=$('hero-banner-img'), cover=$('hero-cover-button'), wrap=$('hero-cover-wrap');
+            this.heroSelectedId=selected?.series.id;
+            wrap.classList.toggle('is-slideshow',!!selected);
+            cover.disabled=!selected;
+            cover.setAttribute('aria-label',selected?'รับชม '+selected.series.title:'ภาพปกเว็บไซต์');
+            $('hero-featured-tag').hidden=!selected;
+            $('hero-title').textContent=selected?selected.series.title:(st.heroTitle||'แล้วแต่มุมมอง');
+            $('hero-subtitle').textContent=selected?(selected.series.description||''):(st.heroSubtitle||'');
+            $('hero-subtitle').hidden=!$('hero-subtitle').textContent;
+            const url=selected?.image||st.heroPoster||'';
+            if(url&&img.getAttribute('src')!==url){
+              img.onerror=()=>{
+                const fallback=selected?.series.poster||st.heroPoster||'';
+                img.onerror=null;
+                if(fallback&&fallback!==url)img.src=fallback;else img.removeAttribute('src');
+              };
+              img.src=url;
+            }else if(!url)img.removeAttribute('src');
+            img.alt=selected?selected.series.title:'ภาพปกเว็บไซต์';
+            $('hero-prev').hidden=$('hero-next').hidden=$('hero-controls').hidden=!many;
+            $('hero-pause').hidden=!many||cfg.auto===false||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            $('hero-pause').textContent=this.heroPaused?'เล่นต่อ':'หยุดเลื่อน';
+            $('hero-pause').setAttribute('aria-pressed',String(!!this.heroPaused));
+            const dots=$('hero-dots');
+            if(dots.children.length!==(this.heroSlides?.length||0)){
+              dots.replaceChildren();
+              (this.heroSlides||[]).forEach((item,n)=>{
+                const b=document.createElement('button');b.type='button';b.className='hero-dot';
+                b.onclick=()=>{this.heroIndex=n;this.paintHero();};dots.append(b);
+              });
+            }
+            [...dots.children].forEach((b,n)=>{b.setAttribute('aria-label','แนะนำ '+this.heroSlides[n].series.title);b.setAttribute('aria-current',String(n===this.heroIndex));});
+          }
+
           renderCategories() {
             const container = document.getElementById("category-tabs-container");
             if (!container) return;
-            const customCats = Array.isArray(this.state.categories) ? this.state.categories : [];
+            const customCats = [...(Array.isArray(this.state.categories) ? this.state.categories : [])];
+            if(this.state.series.some(s=>!(s.categories||[]).length))customCats.push("ไม่จัดหมวดหมู่");
             if (!["ทั้งหมด","ฉากอันคัท",...customCats].includes(this.activeCategory)) this.activeCategory="ทั้งหมด";
             const allTabs = ["ทั้งหมด", ...customCats, "ฉากอันคัท"];
 
@@ -1788,68 +1904,85 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
               </div>`;
           }
 
+          getCategoryShelves() {
+            const config=Array.isArray(this.state.settings?.homeShowcase?.categoryRows)?this.state.settings.homeShowcase.categoryRows:[];
+            const base=(this.state.categoryRecords||[]).map(c=>({id:String(c.id??c.name),name:c.name}));
+            const rows=[...base,{id:'__uncategorized',name:'ไม่จัดหมวดหมู่'}];
+            const order=config.map(c=>String(c.id));
+            return rows.map((r,i)=>{
+              const opts=config.find(c=>String(c.id)===r.id)||{};
+              const items=this.state.series.filter(s=>r.id==='__uncategorized'?!(s.categories||[]).length:(s.categories||[]).includes(r.name));
+              const ids=Array.isArray(opts.seriesIds)?opts.seriesIds.map(String):[];
+              items.sort((a,b)=>(ids.includes(String(a.id))?ids.indexOf(String(a.id)):ids.length)-(ids.includes(String(b.id))?ids.indexOf(String(b.id)):ids.length));
+              return {...r,items,visible:opts.visible!==false,aspect:opts.aspect==='wide'?'wide':'portrait',order:order.includes(r.id)?order.indexOf(r.id):order.length+i};
+            }).sort((a,b)=>a.order-b.order);
+          }
+
+          renderShelves(grid, rows, emptyText) {
+            const key=JSON.stringify([rows.map(r=>[r.id,r.name,r.aspect,r.more,r.items.map(s=>[s.id,s.title,s.poster,s.episodeId])]),emptyText]);
+            if(grid._shelfKey===key)return;
+            grid._shelfObservers?.forEach(o=>o.disconnect());
+            grid._shelfObservers=[];
+            const positions=new Map([...grid.querySelectorAll('.series-shelf-track')].map(x=>[x.dataset.shelfId,x.scrollLeft]));
+            grid._shelfKey=key;
+            grid.replaceChildren();
+            if(!rows.length){
+              const p=document.createElement('p');p.className='py-10 text-center text-sm text-gray-400';p.textContent=emptyText;grid.append(p);return;
+            }
+            rows.forEach((r,n)=>{
+              const section=document.createElement('div');section.className='series-shelf';
+              const rid=grid.id+'-shelf-'+n;
+              section.innerHTML='<div class="series-shelf-header"><h3 class="series-shelf-title"></h3><div class="series-shelf-actions"><button type="button" class="series-shelf-more" hidden>ดูทั้งหมด ›</button><button type="button" class="latest-rail-arrow prev" aria-label="เลื่อนไปทางซ้าย"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><button type="button" class="latest-rail-arrow next" aria-label="เลื่อนไปทางขวา"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div></div><div class="series-shelf-track" tabindex="0" role="region"></div>';
+              const title=section.querySelector('h3'), track=section.querySelector('.series-shelf-track'), prev=section.querySelector('.prev'),next=section.querySelector('.next'),more=section.querySelector('.series-shelf-more');
+              title.textContent=r.name;title.id=rid+'-title';track.id=rid;
+              track.setAttribute('aria-labelledby',title.id);track.dataset.shelfId=r.id;track.dataset.aspect=r.aspect||'portrait';
+              prev.setAttribute('aria-controls',rid);next.setAttribute('aria-controls',rid);
+              if(r.more){more.hidden=false;more.onclick=()=>{this.filterCategory(r.name);grid.scrollIntoView({behavior:'smooth',block:'start'});};}
+              r.items.forEach(s=>{
+                const button=document.createElement('button');button.type='button';button.className='shelf-card';button.setAttribute('aria-label','รับชม '+s.title);
+                const img=document.createElement('img');img.className='shelf-poster';img.loading='lazy';img.decoding='async';img.alt=s.title;img.src=s.poster||'https://placehold.co/450x800/F2E2F8/754590?text=SERIES';img.onerror=()=>{img.onerror=null;img.src='https://placehold.co/450x800/F2E2F8/754590?text=SERIES';};
+                const title=document.createElement('span');title.className='shelf-title';title.textContent=s.title;
+                button.append(img,title);button.onclick=()=>this.openSeriesWatch(s.id,s.episodeId||null);track.append(button);
+              });
+              const update=()=>{const max=Math.max(0,track.scrollWidth-track.clientWidth);prev.disabled=max<2||track.scrollLeft<=1;next.disabled=max<2||track.scrollLeft>=max-1;};
+              const move=dir=>track.scrollBy({left:dir*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+              prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+              track.addEventListener('scroll',update,{passive:true});
+              section.append(track);grid.append(section);
+              if(positions.has(r.id))track.scrollLeft=positions.get(r.id);
+              if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(update);observer.observe(track);grid._shelfObservers.push(observer);}
+              update();requestAnimationFrame(update);
+            });
+          }
+
           renderSeriesGrid() {
-            const grid = document.getElementById("series-grid");
-            const heading = document.getElementById("current-category-heading");
-            const countLabel = document.getElementById("series-count-label");
-            if (!grid) return;
-
-            const filtered =
-              this.activeCategory === "ทั้งหมด"
-                ? this.state.series
-                : this.state.series.filter((s) => {
-                    if (this.activeCategory === "ฉากอันคัท") {
-                      const hasUncutEp = (s.episodes || []).some((e) => e.isUncut);
-                      return Boolean(s.isUncut) || hasUncutEp || (s.categories || []).some(c=>c.includes("อันคัท")||c.includes("UNCUT"));
-                    }
-                    return (s.categories || []).includes(this.activeCategory);
-                  });
-
-            if (heading) {
-              heading.innerHTML = `<span class="w-1.5 h-6 gold-pink-gradient rounded-full"></span><span>${
-                this.activeCategory === "ทั้งหมด" ? "ซีรีส์ทั้งหมดในช่อง" : "หมวดหมู่: " + this.escapeHTML(this.activeCategory)
-              }</span>`;
+            const grid=document.getElementById('series-grid'),heading=document.getElementById('current-category-heading'),count=document.getElementById('series-count-label');
+            const shelves=this.getCategoryShelves();
+            let rows, total;
+            if(this.activeCategory==='ทั้งหมด'){
+              rows=shelves.filter(r=>r.visible&&r.items.length).map(r=>({...r,more:true}));
+              total=new Set(rows.flatMap(r=>r.items.map(s=>s.id))).size;
+            }else if(this.activeCategory==='ฉากอันคัท'){
+              const items=this.state.series.filter(s=>s.isUncut||(s.episodes||[]).some(e=>e.isUncut)||(s.categories||[]).some(c=>c.includes('อันคัท')||c.includes('UNCUT')));
+              rows=items.length?[{id:'__uncut',name:'ฉากอันคัท',items}]:[];total=items.length;
+            }else{
+              const row=shelves.find(r=>r.name===this.activeCategory);rows=row?.items.length?[row]:[];total=row?.items.length||0;
             }
-            if (countLabel) {
-              countLabel.textContent = `ทั้งหมด ${filtered.length} เรื่อง`;
-            }
-
-            if (!filtered.length) {
-              grid.innerHTML = `<div class="col-span-full py-12 text-center text-gray-400 text-sm bg-luxury-card rounded-2xl border border-white/10">ยังไม่มีซีรีส์ในหมวดหมู่นี้</div>`;
-              return;
-            }
-
-            grid.innerHTML = filtered.map((s) => this.buildSeriesCardHTML(s)).join("");
+            heading.innerHTML='<span class="w-1.5 h-6 gold-pink-gradient rounded-full"></span><span></span>';
+            heading.lastChild.textContent=this.activeCategory==='ทั้งหมด'?'ซีรีส์ตามหมวดหมู่':'ซีรีส์: '+this.activeCategory;
+            count.textContent='ทั้งหมด '+total+' เรื่อง';
+            this.renderShelves(grid,rows,'ยังไม่มีซีรีส์ในหมวดหมู่นี้');
           }
 
           renderUncutShowcase() {
-            const grid = document.getElementById("uncut-series-grid");
-            const countLabel = document.getElementById("uncut-count-label");
-            if (!grid) return;
-
-            const uncutItems = [];
-            this.state.series.forEach((s) => {
-              const uncutEps = (s.episodes || []).filter((e) => e.isUncut);
-              if (s.isUncut || uncutEps.length > 0) {
-                uncutItems.push({
-                  series: s,
-                  firstUncutEpId: uncutEps[0]?.id || s.episodes?.[0]?.id || null
-                });
-              }
+            const grid=document.getElementById('uncut-series-grid'), count=document.getElementById('uncut-count-label');
+            if(!grid)return;
+            const items=this.state.series.flatMap(s=>{
+              const ep=(s.episodes||[]).find(e=>e.isUncut);
+              return s.isUncut||ep?[{...s,episodeId:ep?.id||s.episodes?.[0]?.id||null}]:[];
             });
-
-            if (countLabel) {
-              countLabel.textContent = `ทั้งหมด ${uncutItems.length} เรื่อง / คลิปพิเศษ`;
-            }
-
-            if (!uncutItems.length) {
-              grid.innerHTML = `<div class="col-span-full py-8 text-center text-gray-400 text-xs bg-luxury-card rounded-2xl border border-white/10">ยังไม่มีคลิป UNCUT ที่แยกไว้ในขณะนี้</div>`;
-              return;
-            }
-
-            grid.innerHTML = uncutItems
-              .map((item) => this.buildSeriesCardHTML(item.series, item.firstUncutEpId))
-              .join("");
+            count.textContent='ทั้งหมด '+items.length+' เรื่อง / คลิปพิเศษ';
+            this.renderShelves(grid,items.length?[{id:'uncut-showcase',name:'ซีรีส์ UNCUT',items}]:[],'ยังไม่มีคลิป UNCUT ที่แยกไว้ในขณะนี้');
           }
 
           renderWatchView() {
@@ -2083,7 +2216,8 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
     if (!app || !catalog) return;
 
     const defaults = app.state.settings || {};
-    app.state.settings = { ...defaults, ...(catalog.settings || {}), membershipOptions: catalog.settings?.membershipOptions || {}, multiPlanCheckoutReady: catalog.settings?.multiPlanCheckoutReady === true };
+    app.state.settings = { ...defaults, ...(catalog.settings || {}), homeShowcase: catalog.settings?.homeShowcase || {}, membershipOptions: catalog.settings?.membershipOptions || {}, multiPlanCheckoutReady: catalog.settings?.multiPlanCheckoutReady === true };
+    app.state.categoryRecords = catalog.categories;
     app.state.categories = catalog.categories.length
       ? catalog.categories.map((c) => c.name)
       : [];
