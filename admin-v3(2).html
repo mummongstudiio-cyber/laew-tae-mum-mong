@@ -74,6 +74,12 @@
       <button type="button" onclick="adminApp.setTab('series')" id="tab-series" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
         <i class="fa-solid fa-video mr-1.5"></i>ลงคลิป / ปกเรื่อง & UNCUT
       </button>
+      <button type="button" onclick="adminApp.setTab('analytics')" id="tab-analytics" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-chart-simple mr-1.5"></i>สถิติการรับชม
+      </button>
+      <button type="button" onclick="adminApp.setTab('commentAlerts')" id="tab-commentAlerts" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-bell mr-1.5"></i>แจ้งเตือนความคิดเห็น <span id="comment-alert-badge" class="hidden inline-flex items-center rounded-full bg-red-500 text-white px-1.5 py-0.5 text-[10px]"></span>
+      </button>
       <button type="button" onclick="adminApp.setTab('categories')" id="tab-categories" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
         <i class="fa-solid fa-folder-tree mr-1.5"></i>จัดการหมวดหมู่
       </button>
@@ -219,7 +225,7 @@
 
         setTab(tabKey) {
           this.tab = tabKey;
-          const keys = ["slips", "series", "categories", "plans", "settings", "home", "appearance", "members"];
+          const keys = ["slips", "series", "analytics", "commentAlerts", "categories", "plans", "settings", "home", "appearance", "members"];
           keys.forEach((k) => {
             const btn = document.getElementById("tab-" + k);
             if (!btn) return;
@@ -632,6 +638,14 @@ target.episodes.push({
           const container = document.getElementById("admin-panel-container");
           if (!container) return;
 
+          if (this.tab === "analytics" && this.mountAnalytics) {
+            this.mountAnalytics(container);
+            return;
+          }
+          if (this.tab === "commentAlerts" && this.mountCommentAlerts) {
+            this.mountCommentAlerts(container);
+            return;
+          }
           if (this.tab === "home") {
             this.mountHomeShowcase(container);
             return;
@@ -1825,6 +1839,122 @@ if (!app || !client) {
     bindRecoveryEvents();
   }
 })();
+</script>
+<script>
+(() => {
+  const app=window.adminApp, client=window.sb;
+  if(!app||!client)return;
+  const esc=v=>app.escapeHTML(String(v??''));
+  const fmt=n=>Number(n||0).toLocaleString('th-TH');
+  const date=v=>{
+    if(!v||!Number.isFinite(Date.parse(v)))return 'ไม่มีข้อมูลวันที่';
+    return new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}).format(new Date(v))+' น.';
+  };
+  const button='px-3 py-2 rounded-xl border border-white/15 bg-luxury-surface hover:border-luxury-pink text-xs font-bold';
+  const input='rounded-xl bg-black/40 border border-white/15 p-2.5 text-xs text-white';
+  const empty=(t)=>'<p class="p-6 text-center text-sm text-gray-400">'+esc(t)+'</p>';
+  let range=0, sort='date', query='', analyticsRequest=0, analyticsData=null;
+  let alertData=null, alertError='', alertLoading=false, refreshAfterAlert=false, marking=false, previousUnread=null, alertAccount=null, authGeneration=0;
+  const active=tab=>app.tab===tab;
+  const failText=e=>/PGRST202|function.*does not exist|schema cache/i.test((e?.code||'')+' '+(e?.message||''))
+    ?'ยังไม่ได้ติดตั้ง SQL ระบบสถิติและแจ้งเตือน กรุณารันไฟล์ setup-video-stats.sql ใน Supabase ก่อน'
+    : 'โหลดข้อมูลไม่สำเร็จ: '+(e?.message||'กรุณาตรวจสอบการเชื่อมต่อและสิทธิ์แอดมิน');
+  function drawAnalytics(){
+    const root=document.getElementById('analytics-results');if(!root||!active('analytics')||!analyticsData)return;
+    const d=analyticsData;
+    const rows=(d.clips||[]).filter(r=>((r.series_title||'')+' '+(r.episode_title||'')+' EP.'+r.ep_number).toLowerCase().includes(query.toLowerCase()));
+    rows.sort((a,b)=>sort==='views'?Number(b.views)-Number(a.views)||String(a.episode_title).localeCompare(String(b.episode_title),'th'):sort==='name'?String(a.series_title).localeCompare(String(b.series_title),'th')||Number(a.ep_number)-Number(b.ep_number):(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0));
+    const stat=(label,n)=>'<div class="rounded-xl bg-luxury-surface p-3 sm:p-4 border border-white/10"><div class="text-xs text-gray-400">'+label+'</div><div class="text-2xl font-bold text-luxury-pink mt-1">'+fmt(n)+'</div></div>';
+    root.innerHTML='<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">'+stat('ยอดวิวสะสม',d.all_views)+stat('ยอดวิววันนี้',d.today_views)+stat('วิวในช่วงที่เลือก',d.period_views)+stat('สมาชิกไม่ซ้ำในช่วงที่เลือก',d.period_viewers)+'</div>'+
+      '<div class="flex items-center justify-between mt-5 mb-2"><h3 class="font-bold text-sm">รายคลิป ('+fmt(rows.length)+')</h3><span class="text-xs text-gray-400">เวลาไทย (ICT)</span></div>'+
+      (rows.length?'<div class="overflow-x-auto rounded-xl border border-white/10"><table class="w-full text-sm min-w-[560px]"><thead class="bg-luxury-surface text-gray-300 text-xs"><tr><th class="text-left p-3">ซีรีส์ / คลิป</th><th class="text-left p-3">วันลงคลิป</th><th class="text-right p-3">วิว</th><th class="text-right p-3">ผู้ชมไม่ซ้ำ</th></tr></thead><tbody>'+rows.map(r=>'<tr class="border-t border-white/10"><td class="p-3"><div class="font-bold">'+esc(r.series_title)+'</div><div class="text-gray-300 text-xs mt-1">'+esc(r.episode_title)+(r.is_uncut?' · UNCUT':'')+'</div>'+(!r.tracked?'<div class="text-amber-300 text-xs">ไม่รองรับการนับวิวจากผู้เล่นเดิม</div>':'')+'</td><td class="p-3 text-xs text-gray-300 whitespace-nowrap">'+esc(date(r.published_at))+'</td><td class="p-3 text-right font-bold text-luxury-gold">'+(r.tracked?fmt(r.views):'—')+'</td><td class="p-3 text-right">'+(r.tracked?fmt(r.viewers):'—')+'</td></tr>').join('')+'</tbody></table></div>':empty('ไม่พบคลิปที่ตรงกับการค้นหา'))+
+      '<h3 class="font-bold text-sm mt-5 mb-2">ยอดวิวรายวัน (ล่าสุดไม่เกิน 30 วัน)</h3>'+
+      ((d.daily||[]).length?'<div class="grid gap-2">'+d.daily.map(r=>'<div class="flex justify-between bg-luxury-surface rounded-lg px-3 py-2 text-xs"><span>'+esc(r.day.split('-').reverse().join('/'))+'</span><strong class="text-luxury-pink">'+fmt(r.views)+' วิว</strong></div>').join('')+'</div>':empty('ยังไม่มีข้อมูลการรับชมในช่วงนี้'));
+  }
+  async function loadAnalytics(){
+    const root=document.getElementById('analytics-results');if(!root||!active('analytics'))return;
+    const id=++analyticsRequest;analyticsData=null;root.innerHTML=empty('กำลังโหลดสถิติ...');
+    try{
+      const {data,error}=await client.rpc('site_admin_video_stats_v1',{p_days:range});
+      if(id!==analyticsRequest||!active('analytics'))return;
+      if(error)throw error;
+      analyticsData=data;drawAnalytics();
+    }catch(e){if(id===analyticsRequest&&active('analytics'))root.innerHTML=empty(failText(e));}
+  }
+  app.mountAnalytics=container=>{
+    container.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-bold text-luxury-pink"><i class="fa-solid fa-chart-simple mr-2"></i>สถิติการรับชม</h2><p class="text-xs text-gray-400 mt-1">ข้อมูลเฉพาะแอดมิน · นับเมื่อเล่น Bunny ครบ 5 วินาที · บัญชีเดิมดูคลิปเดิมภายใน 30 นาทีไม่นับซ้ำ</p></div><button type="button" id="analytics-refresh" class="'+button+'"><i class="fa-solid fa-rotate mr-1"></i>รีเฟรช</button></div>'+
+      '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><label class="text-xs text-gray-300">ช่วงเวลา<select id="analytics-range" class="block w-full mt-1 '+input+'"><option value="0">ทั้งหมด</option><option value="1">วันนี้</option><option value="7">7 วันล่าสุด</option><option value="30">30 วันล่าสุด</option></select></label><label class="text-xs text-gray-300">จัดเรียง<select id="analytics-sort" class="block w-full mt-1 '+input+'"><option value="date">วันลงล่าสุด</option><option value="views">ยอดวิวสูงสุด</option><option value="name">ชื่อซีรีส์</option></select></label><label class="text-xs text-gray-300">ค้นหาซีรีส์ / คลิป<input id="analytics-search" type="search" placeholder="พิมพ์ชื่อเรื่องหรือตอน" class="block w-full mt-1 '+input+'"></label></div>'+
+      '<div id="analytics-results" class="space-y-3" aria-live="polite"></div><p class="text-xs text-gray-400">เริ่มนับหลังติดตั้งระบบเท่านั้น คลิป Google Drive ไม่รองรับการตรวจจับการเล่นจริง จะแสดงเป็น —</p>';
+    const r=container.querySelector('#analytics-range'),s=container.querySelector('#analytics-sort'),q=container.querySelector('#analytics-search');
+    r.value=String(range);s.value=sort;q.value=query;
+    r.onchange=()=>{range=Number(r.value);loadAnalytics();};s.onchange=()=>{sort=s.value;drawAnalytics();};q.oninput=()=>{query=q.value;drawAnalytics();};
+    container.querySelector('#analytics-refresh').onclick=loadAnalytics;
+    loadAnalytics();
+  };
+  function badge(){
+    const b=document.getElementById('comment-alert-badge');if(!b)return;
+    const n=Number(alertData?.unread_count||0);
+    b.textContent=n>999?'999+':String(n);b.classList.toggle('hidden',!n);
+  }
+  function drawAlerts(){
+    badge();
+    const root=document.getElementById('comment-alert-results');if(!root||!active('commentAlerts'))return;
+    const mark=document.getElementById('comment-alert-mark');
+    if(mark)mark.disabled=marking||!alertData||!Number(alertData.unread_count);
+    if(alertError){root.innerHTML=empty(alertError);return;}
+    if(!alertData){root.innerHTML=empty('กำลังโหลดความคิดเห็น...');return;}
+    const d=alertData, list=d.comments||[];
+    root.innerHTML='<p class="text-sm font-bold text-luxury-pink">ยังไม่อ่าน '+fmt(d.unread_count)+' ความคิดเห็น</p>'+
+      (list.length?list.map(m=>'<article class="p-3 sm:p-4 rounded-xl bg-luxury-surface border '+(m.unread?'border-luxury-pink/60':'border-white/10')+'"><div class="flex justify-between gap-2"><div class="font-bold text-sm break-words">'+esc(m.display_name||'สมาชิก')+(m.unread?' <span class="text-[10px] text-luxury-pink">ใหม่</span>':'')+'</div><time class="text-[11px] text-gray-400 text-right shrink-0">'+esc(date(m.created_at))+'</time></div><div class="text-xs text-luxury-gold mt-1 break-words">'+esc(m.series_title)+' · '+esc(m.episode_title)+'</div><p class="text-sm text-gray-200 mt-2 whitespace-pre-wrap break-words">'+esc(m.body)+'</p></article>').join(''):empty('ยังไม่มีสมาชิกแสดงความคิดเห็น'));
+  }
+  async function loadAlerts(){
+    if(marking)return;
+    if(alertLoading){refreshAfterAlert=true;return;}
+    alertLoading=true;const gen=authGeneration;
+    try{
+      const {data:{session}}=await client.auth.getSession();
+      if(gen!==authGeneration)return;
+      if(!session?.user){alertData=null;previousUnread=null;alertAccount=null;alertError='กรุณาเข้าสู่ระบบแอดมิน';return;}
+      if(alertAccount!==session.user.id){alertData=null;previousUnread=null;alertAccount=session.user.id;}
+      const {data,error}=await client.rpc('site_admin_comment_notifications_v1');
+      if(gen!==authGeneration)return;
+      if(error)throw error;
+      alertError='';
+      const unread=Number(data?.unread_count||0);
+      if(previousUnread!==null&&unread>previousUnread)app.toast('มีความคิดเห็นใหม่ '+fmt(unread-previousUnread)+' รายการ','info');
+      previousUnread=unread;alertData=data;
+    }catch(e){if(gen===authGeneration){alertData=null;previousUnread=null;alertError=failText(e);}}
+    finally{alertLoading=false;if(gen===authGeneration)drawAlerts();if(refreshAfterAlert){refreshAfterAlert=false;setTimeout(loadAlerts,0);}}
+  }
+  async function markRead(){
+    if(marking||!alertData?.snapshot_at)return;
+    marking=true;const gen=++authGeneration;drawAlerts();
+    try{
+      const {error}=await client.rpc('site_admin_mark_comments_read_v1',{p_through:alertData.snapshot_at});
+      if(gen!==authGeneration)return;
+      if(error)throw error;
+      app.toast('ทำเครื่องหมายอ่านแล้ว','success');
+    }catch(e){if(gen===authGeneration)app.toast(failText(e),'error');}
+    finally{marking=false;drawAlerts();loadAlerts();}
+  }
+  app.mountCommentAlerts=container=>{
+    container.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-bold text-luxury-pink"><i class="fa-solid fa-bell mr-2"></i>แจ้งเตือนความคิดเห็น</h2><p class="text-xs text-gray-400 mt-1">ตรวจสอบอัตโนมัติทุก 15 วินาทีขณะเปิดหน้าหลังบ้าน · แสดง 100 ความคิดเห็นล่าสุด</p></div><div class="flex flex-wrap gap-2"><button id="comment-alert-refresh" type="button" class="'+button+'">รีเฟรช</button><button id="comment-alert-mark" type="button" class="gold-pink-gradient text-black px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-50">ทำเครื่องหมายอ่านทั้งหมด</button></div></div><div id="comment-alert-results" aria-live="polite" class="space-y-3"></div>';
+    container.querySelector('#comment-alert-refresh').onclick=loadAlerts;container.querySelector('#comment-alert-mark').onclick=markRead;
+    drawAlerts();loadAlerts();
+  };
+  // No alerts or statistics are stored in browser storage.
+  client.auth.onAuthStateChange((event,session)=>{
+    if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&session?.user?.id!==alertAccount)){
+      authGeneration++;analyticsRequest++;analyticsData=null;alertData=null;previousUnread=null;alertAccount=null;alertError='';badge();
+      for(const id of ['analytics-results','comment-alert-results']){const el=document.getElementById(id);if(el)el.replaceChildren();}
+      setTimeout(()=>{loadAlerts();if(active('analytics'))loadAnalytics();},100);
+    }
+  });
+  setInterval(()=>{if(!document.hidden)loadAlerts();},15000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAlerts();});
+  setTimeout(loadAlerts,200);
+})();
+
 </script>
 </body>
 </html>
