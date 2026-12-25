@@ -373,6 +373,37 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 @keyframes galaxy-meteor{0%,74%{opacity:0;transform:translate(18vw,-12vh) rotate(-34deg)}77%{opacity:1}83%,100%{opacity:0;transform:translate(-48vw,38vh) rotate(-34deg)}}
 @media(prefers-reduced-motion:reduce){.galaxy-backdrop,.galaxy-mark,.galaxy-meteor,.galaxy-sparkle{animation:none!important}.galaxy-mark{opacity:1;transform:none}.galaxy-meteor{display:none}#galaxy-intro.is-ending{transition:none}}
 </style>
+<style id="vip-coupon-style">
+#vip-coupon-home[hidden],#vip-coupon-profile[hidden],#vip-coupon-status[hidden]{display:none!important}
+#vip-coupon-home{max-width:1280px;margin:0 auto 2rem;padding:0 1rem;color:#442b55;font-family:inherit}
+#vip-coupon-home .coupon-heading{display:flex;align-items:center;gap:.6rem;color:#623580;font-size:1.25rem;font-weight:800;margin-bottom:.7rem}
+#vip-coupon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:.9rem}
+.vip-coupon-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #dac1ec;border-radius:20px;background:linear-gradient(135deg,#fff5fa,#eee2fe);box-shadow:0 6px 20px #8962ab20;color:#442b55;text-align:left}
+.vip-coupon-card .coupon-art{position:relative;min-height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 75% 0%,#fff6fc,transparent 65%),linear-gradient(125deg,#f8d7e9,#d9c2fa);padding:14px;color:#643580;text-align:center}
+.vip-coupon-card .coupon-art[hidden]{display:none!important}
+.vip-coupon-card img{width:100%;max-height:320px;object-fit:contain;background:#eeddf7;display:block}
+.vip-coupon-card .coupon-value{font-weight:900;font-size:clamp(27px,6vw,42px);line-height:1.2}
+.vip-coupon-card .coupon-gift{font-size:27px;color:#9a5db3}
+.vip-coupon-card .coupon-body{display:flex;flex-direction:column;flex:1;padding:15px;gap:8px;border-top:1px dashed #ccabdd}
+.vip-coupon-card h3{font-size:18px;font-weight:800;line-height:1.4;color:#442b55!important;overflow-wrap:anywhere}
+.vip-coupon-card p{font-size:13px;color:#624f71!important;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.vip-coupon-card .coupon-deadline{font-size:12px;color:#75568a}
+.vip-coupon-claim,.vip-coupon-profile-btn{background:linear-gradient(105deg,#8557b9,#b768a2);color:white!important;display:block;border:0;border-radius:12px;padding:12px 16px;width:100%;text-align:center;font-weight:800;cursor:pointer;box-shadow:0 3px 12px #8655a425;min-height:44px}
+.vip-coupon-claim{margin-top:auto}
+.vip-coupon-claim:disabled{opacity:.55;cursor:wait}
+.vip-coupon-claim:focus-visible,.vip-coupon-profile-btn:focus-visible,.coupon-close:focus-visible{outline:3px solid #7045ab;outline-offset:3px}
+#vip-coupon-dialog{position:fixed;inset:0;margin:auto;width:min(440px,94vw);max-width:94vw;max-height:88dvh;overflow:auto;border:1px solid #dcc6ee;border-radius:24px;background:#fff6fb;color:#442b55;padding:16px;box-shadow:0 18px 70px #24133555}
+#vip-coupon-dialog:not([open]){display:none!important}
+#vip-coupon-dialog::backdrop{background:#22142cb8;backdrop-filter:blur(4px)}
+#vip-coupon-dialog .coupon-close{display:block;margin:0 0 9px auto;border:1px solid #e1cce9;border-radius:50%;width:36px;height:36px;line-height:32px;font-size:24px;background:#fff;color:#623580;cursor:pointer}
+#vip-coupon-dialog .coupon-message{background:#efe4fa;border:1px solid #d8bde8;padding:14px 12px;border-radius:14px;line-height:1.6;color:#53356e;white-space:pre-wrap;text-align:center}
+#vip-coupon-dialog .coupon-message.error{background:#fff0f1;color:#913750;border-color:#e7a6b2}
+#vip-coupon-dialog .coupon-list{display:grid;gap:10px}
+.vip-coupon-card .coupon-art[hidden]{display:none!important}
+#vip-coupon-dialog .vip-coupon-card img{max-height:42dvh}
+#vip-coupon-profile{padding-top:3px}
+</style>
+
 </head>
 <body oncontextmenu="return false;" class="bg-luxury-bg text-gray-100 font-sans antialiased overflow-x-hidden">
 
@@ -695,6 +726,12 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
                 </div>
             </section>
 
+            <!-- Coupons are visible only after server eligibility verification. -->
+            <section id="vip-coupon-home" hidden aria-labelledby="vip-coupon-heading">
+              <h2 id="vip-coupon-heading" class="coupon-heading"><i class="fa-solid fa-gift" aria-hidden="true"></i> คูปองเพิ่มวันสมาชิกฟรี</h2>
+              <div id="vip-coupon-grid"></div>
+            </section>
+
             <!-- Category Filter Pills -->
             <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
                 <div class="bg-luxury-card/90 backdrop-blur-md p-3 rounded-2xl border border-white/10 flex items-center gap-2 overflow-x-auto">
@@ -969,6 +1006,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
                     </div>
                 </div>
 
+                <div id="vip-coupon-profile" hidden><button id="vip-coupon-profile-button" type="button" class="vip-coupon-profile-btn">🎁 คูปองเพิ่มวันฟรี</button></div>
                 <div class="space-y-2.5">
                     <button onclick="app.closeModal('auth-modal'); app.openModal('vip-modal');" class="w-full py-3 rounded-xl gold-pink-gradient text-black font-bold text-sm shadow-lg hover:opacity-95 transition-opacity">
                         <i class="fa-solid fa-crown mr-1.5"></i>สมัคร / ต่ออายุสมาชิก VIP
@@ -2177,6 +2215,11 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             </button>
         </div>
     </div>
+<dialog id="vip-coupon-dialog" aria-label="คูปองเพิ่มวันสมาชิกฟรี">
+  <button id="vip-coupon-close" type="button" class="coupon-close" aria-label="ปิดคูปอง">×</button>
+  <div id="vip-coupon-status" class="coupon-message" style="margin-bottom:10px" role="status" aria-live="polite" hidden></div>
+  <div id="vip-coupon-dialog-list" class="coupon-list"></div>
+</dialog>
 <!-- โหลด Supabase JS v2 ใน <head> -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -2372,8 +2415,115 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  window.invalidatePaymentPrice=()=>{ready=false;renderPlans();};
  app.getCurrentUser=()=>profile; app.isVip=()=>!!(profile?.isVip && profile.vipExpiresAt>Date.now());
  async function syncProfile(){ const {data:{user},error}=await sb.auth.getUser(); if(error||!user){profile=null;return;} const {data,error:err}=await sb.from('member_profiles').select('*').eq('user_id',user.id).maybeSingle(); if(err){profile=null;throw err;} profile={id:user.id,email:user.email,name:data?.full_name||user.user_metadata?.full_name||'สมาชิก',isVip:data?.is_vip===true,vipExpiresAt:Date.parse(data?.vip_expires_at||'')}; }
- app.submitAuthForm=async e=>{e.preventDefault();try{const email=$('input-auth-email').value.trim(),password=$('input-auth-password').value; const result=app.authMode==='register'?await sb.auth.signUp({email,password,options:{data:{full_name:$('input-auth-name').value.trim()}}}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;await syncProfile();app.closeModal('auth-modal');app.renderAll();app.showToast(profile?'เข้าสู่ระบบสำเร็จ':'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ','success');}catch(e){notify(e)}};
- app.logoutUser=async()=>{await sb.auth.signOut();profile=null;app.closeModal('auth-modal');app.navigate('home');app.renderAll();};
+ // VIP coupon UI. Only the authenticated RPC can grant days; never modify VIP locally.
+ const couponDialog=$('vip-coupon-dialog'), couponHome=$('vip-coupon-home'), couponGrid=$('vip-coupon-grid');
+ const couponProfile=$('vip-coupon-profile'), couponItems=$('vip-coupon-dialog-list'), couponStatus=$('vip-coupon-status');
+ let coupons=[],couponAccount=null,couponRequest=0,couponClaimBusy=false,couponPopupPending=false,couponDialogMode='all';
+ let couponClaimError='',couponSuccess='',couponPopupDeadline=0;
+ const couponDate=value=>new Date(value).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
+ const couponImage=value=>{try{const u=new URL(value);return u.protocol==='https:'?u.href:'';}catch{return '';}};
+ const activeCouponRows=()=>app.isVip()&&profile?.id===couponAccount?coupons:[];
+ function couponClear(){
+   couponRequest++;coupons=[];couponAccount=null;couponPopupPending=false;couponSuccess='';couponClaimError='';
+   if(couponDialog.open)couponDialog.close();
+   drawCoupons();
+ }
+ function couponCard(c){
+   const el=document.createElement('article');el.className='vip-coupon-card';
+   const art=document.createElement('div');art.className='coupon-art';
+   const icon=document.createElement('i');icon.className='fa-solid fa-gift coupon-gift';icon.setAttribute('aria-hidden','true');
+   const value=document.createElement('div');value.className='coupon-value';value.textContent='+'+c.bonus_days+' วัน';
+   const subtitle=document.createElement('div');subtitle.textContent='รับชมซีรีส์เพิ่มฟรี';art.append(icon,value,subtitle);
+   const url=couponImage(c.image_url);
+   if(url){const img=document.createElement('img');img.alt='ป้ายคูปอง '+c.title;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{img.remove();art.hidden=false;};img.onload=()=>{art.hidden=true;};el.append(img);}
+   el.append(art);
+   const body=document.createElement('div');body.className='coupon-body';
+   const title=document.createElement('h3');title.textContent=c.title;body.append(title);
+   if(url){const bonus=document.createElement('p');bonus.textContent='เพิ่มวันสมาชิกฟรี '+c.bonus_days+' วัน';body.append(bonus);}
+   if(c.description){const p=document.createElement('p');p.textContent=c.description;body.append(p);}
+   const date=document.createElement('div');date.className='coupon-deadline';date.textContent='รับสิทธิ์ก่อน '+couponDate(c.ends_at)+' น. • 1 ครั้งต่อบัญชี';body.append(date);
+   const btn=document.createElement('button');btn.type='button';btn.className='vip-coupon-claim';btn.dataset.couponId=c.id;btn.disabled=couponClaimBusy;
+   btn.textContent=couponClaimBusy?'กำลังบันทึกสิทธิ์...':'🎁 รับคูปอง +'+c.bonus_days+' วัน';
+   btn.onclick=()=>{if(!couponDialog.open){openCouponDialog('all');}claimCoupon(c.id);};body.append(btn);el.append(body);return el;
+ }
+ function drawCoupons(){
+   const list=activeCouponRows(), signature=JSON.stringify(list);
+   if(couponGrid.dataset.signature!==signature){
+     couponGrid.replaceChildren(...list.map(couponCard));couponGrid.dataset.signature=signature;
+   }
+   couponHome.hidden=!list.length;couponProfile.hidden=!list.length;
+   $('vip-coupon-profile-button').textContent='🎁 คูปองเพิ่มวันฟรี ('+list.length+')';
+   if(couponDialog.open){
+     const displayed=couponDialogMode==='popup'?list.filter(c=>c.show_popup):list;
+     const sig=JSON.stringify(displayed);
+     if(couponItems.dataset.signature!==sig){couponItems.replaceChildren(...displayed.map(couponCard));couponItems.dataset.signature=sig;}
+     couponStatus.hidden=!(couponSuccess||couponClaimError||!displayed.length);
+     couponStatus.className='coupon-message'+(couponClaimError?' error':'');
+     couponStatus.textContent=couponSuccess||couponClaimError||'ขณะนี้ไม่มีคูปองที่รับได้';
+   }
+   document.querySelectorAll('.vip-coupon-claim').forEach(btn=>{btn.disabled=couponClaimBusy;const c=list.find(x=>x.id===btn.dataset.couponId);if(c)btn.textContent=couponClaimBusy?'กำลังบันทึกสิทธิ์...':'🎁 รับคูปอง +'+c.bonus_days+' วัน';});
+ }
+ function openCouponDialog(mode){
+   if(!activeCouponRows().length)return;
+   couponDialogMode=mode;couponSuccess='';couponClaimError='';couponPopupPending=false;
+   if(!couponDialog.open)couponDialog.showModal();
+   drawCoupons();
+ }
+ function maybeCouponPopup(){
+   if(!couponPopupPending||couponClaimBusy)return;
+   if(Date.now()>couponPopupDeadline){couponPopupPending=false;return;}
+   if(!activeCouponRows().some(c=>c.show_popup))return;
+   if(window.SiteIntro?.isOpen()||document.querySelector('dialog[open]')||['auth-modal','vip-modal','security-shield-overlay'].some(id=>!$(id)?.classList.contains('hidden')))return;
+   openCouponDialog('popup');
+ }
+ $('vip-coupon-close').onclick=()=>{if(!couponClaimBusy)couponDialog.close();};
+ $('vip-coupon-profile-button').onclick=()=>{app.closeModal('auth-modal');openCouponDialog('all');};
+ couponDialog.addEventListener('cancel',e=>{if(couponClaimBusy)e.preventDefault();});
+ couponDialog.addEventListener('close',()=>{couponSuccess='';couponClaimError='';});
+ async function refreshCoupons(afterPayment=false){
+   if(!profile||!app.isVip()){couponClear();return;}
+   const userId=profile.id,request=++couponRequest;
+   if(userId!==couponAccount){couponAccount=userId;coupons=[];couponSuccess='';couponClaimError='';couponPopupPending=false;if(couponDialog.open)couponDialog.close();drawCoupons();}
+   // Checkout success sets the pending flag even if the intro or announcement is still visible.
+   if(afterPayment){couponPopupPending=true;couponPopupDeadline=Date.now()+120000;}
+   try{
+     const {data,error}=await sb.rpc('site_vip_coupons_available_v1');
+     if(request!==couponRequest||profile?.id!==userId)return;
+     if(error)throw error;
+     coupons=Array.isArray(data)?data:[];
+   }catch(err){
+     if(request!==couponRequest||profile?.id!==userId)return;
+     // Until SQL is installed, or if the network is down, the regular website continues.
+     coupons=[];console.warn('VIP coupon load:',err.message);
+   }
+   drawCoupons();maybeCouponPopup();
+ }
+ async function claimCoupon(id){
+   if(couponClaimBusy||!activeCouponRows().some(c=>c.id===id))return;
+   const userId=profile.id;
+   couponClaimBusy=true;couponSuccess='';couponClaimError='';drawCoupons();
+   try{
+     const {data,error}=await sb.rpc('site_vip_coupon_claim_v1',{p_campaign_id:id});
+     if(error)throw error;
+     if(profile?.id!==userId)return;
+     if(!data?.new_expires_at||!data?.bonus_days)throw Error('ระบบยังไม่ยืนยันผลการรับสิทธิ์ กรุณาลองอีกครั้ง');
+     coupons=coupons.filter(c=>c.id!==id);
+     couponSuccess=(data.already_claimed?'รับคูปองนี้ไปแล้ว':'รับคูปองสำเร็จ!')+'\nเพิ่มวันสมาชิก +'+data.bonus_days+' วัน\nวันหมดอายุเมื่อรับสิทธิ์: '+couponDate(data.new_expires_at)+' น.';
+     // The claim has committed; refresh profile separately without confusing a reload failure with claim failure.
+     drawCoupons();app.showToast(data.already_claimed?'คูปองนี้ถูกรับแล้ว':'เพิ่มวัน VIP สำเร็จ +'+data.bonus_days+' วัน','success');
+     try{await syncProfile();if(profile?.id===userId)app.renderAll();}catch(err){console.warn('VIP profile refresh:',err.message);}
+   }catch(err){
+     if(profile?.id!==userId)return;
+     couponClaimError=err.message||'รับสิทธิ์ไม่สำเร็จ กรุณาลองใหม่';app.showToast(couponClaimError,'error');
+   }finally{
+     couponClaimBusy=false;
+     if(profile?.id===userId){drawCoupons();void refreshCoupons();}
+   }
+ }
+ setInterval(maybeCouponPopup,800);
+
+ app.submitAuthForm=async e=>{e.preventDefault();try{const email=$('input-auth-email').value.trim(),password=$('input-auth-password').value; const result=app.authMode==='register'?await sb.auth.signUp({email,password,options:{data:{full_name:$('input-auth-name').value.trim()}}}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;await syncProfile();app.closeModal('auth-modal');app.renderAll();app.showToast(profile?'เข้าสู่ระบบสำเร็จ':'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ','success');void refreshCoupons();}catch(e){notify(e)}};
+ app.logoutUser=async()=>{await sb.auth.signOut();profile=null;couponClear();app.closeModal('auth-modal');app.navigate('home');app.renderAll();};
  app.handlePasswordReset=async e=>{e.preventDefault();try{const {error}=await sb.auth.resetPasswordForEmail($('input-reset-email').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;app.showToast('ส่งลิงก์ตั้งรหัสผ่านไปยังอีเมลแล้ว','success');}catch(e){notify(e)}};
  for(const id of ['slip-transfer-time','slip-last-digits']){const el=$(id);if(el){el.required=false;el.parentElement.hidden=true;}} 
  const form=document.querySelector('form[onsubmit*="submitPaymentSlip"]'); if(form){const b=form.querySelector('button[type=submit]');if(b)b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}
@@ -2406,7 +2556,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  }
  const renderOriginal=app.renderAll.bind(app);app.renderAll=()=>{renderOriginal();renderPlans();};
  const openOriginal=app.openModal.bind(app);app.openModal=id=>{openOriginal(id);if(id==='vip-modal')renderPlans();};
- app.submitPaymentSlip=async e=>{e.preventDefault();if(busy)return; if(!profile){app.closeModal('vip-modal');app.openModal('auth-modal');return;}const plan=getPlans().find(p=>p.id===selectedPlan&&p.available);if(!plan){notify(new Error('ยังไม่สามารถชำระเงินแพ็กเกจนี้ได้'));return;}const file=$('slip-file-input').files[0];if(!file)return;busy=true;renderPlans();const b=e.target.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='กำลังตรวจสอบสลิป...';}try{const body=new FormData();body.append('file',file);if(plan.id!=='month'||app.state.settings.multiPlanCheckoutReady===true)body.append('plan_id',plan.id);const {data,error}=await sb.functions.invoke(config.verifyFunction,{body});if(error){let details;try{details=await error.context?.json();}catch{}throw new Error(details?.message||error.message||'ตรวจสอบสลิปไม่สำเร็จ');}if(data?.success!==true)throw new Error(data?.message||'ตรวจสอบสลิปไม่ผ่าน');await syncProfile();if(!app.isVip())throw new Error('ยังไม่พบสิทธิ์ VIP จากระบบกลาง กรุณาติดต่อแอดมิน');e.target.reset();app.slipDataUrl='';$('slip-preview-container').classList.add('hidden');app.closeModal('vip-modal');app.renderAll();app.showToast('เปิดสิทธิ์ VIP สำเร็จ','success');}catch(e){notify(e)}finally{busy=false;if(b){b.disabled=false;b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}renderPlans();}};
+ app.submitPaymentSlip=async e=>{e.preventDefault();if(busy)return; if(!profile){app.closeModal('vip-modal');app.openModal('auth-modal');return;}const plan=getPlans().find(p=>p.id===selectedPlan&&p.available);if(!plan){notify(new Error('ยังไม่สามารถชำระเงินแพ็กเกจนี้ได้'));return;}const file=$('slip-file-input').files[0];if(!file)return;busy=true;renderPlans();const b=e.target.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='กำลังตรวจสอบสลิป...';}try{const body=new FormData();body.append('file',file);if(plan.id!=='month'||app.state.settings.multiPlanCheckoutReady===true)body.append('plan_id',plan.id);const {data,error}=await sb.functions.invoke(config.verifyFunction,{body});if(error){let details;try{details=await error.context?.json();}catch{}throw new Error(details?.message||error.message||'ตรวจสอบสลิปไม่สำเร็จ');}if(data?.success!==true)throw new Error(data?.message||'ตรวจสอบสลิปไม่ผ่าน');await syncProfile();if(!app.isVip())throw new Error('ยังไม่พบสิทธิ์ VIP จากระบบกลาง กรุณาติดต่อแอดมิน');e.target.reset();app.slipDataUrl='';$('slip-preview-container').classList.add('hidden');app.closeModal('vip-modal');app.renderAll();app.showToast('เปิดสิทธิ์ VIP สำเร็จ','success');void refreshCoupons(true);}catch(e){notify(e)}finally{busy=false;if(b){b.disabled=false;b.textContent='ตรวจสอบสลิปและเปิดสิทธิ์ VIP';}renderPlans();}};
  const originalRender=app.renderWatchView.bind(app);const originalComments=app.renderComments.bind(app);
  async function comments(){const id=app.activeEpisodeId;if(!app.isVip()||!id)return;const {data,error}=await sb.from('episode_comments').select('*').eq('episode_id',id).order('created_at',{ascending:false});if(error||id!==app.activeEpisodeId||!app.isVip())return;app.state.comments[id]=data.map(c=>({id:c.id,userName:c.display_name,text:c.body,createdAt:Date.parse(c.created_at),isVip:true}));originalComments();document.querySelectorAll('[onclick^="app.likeComment"]').forEach(x=>x.remove());}
  app.renderComments=()=>{app.state.comments={};originalComments();const f=document.querySelector('form[onsubmit*="postComment"]');if(f)f.hidden=!app.isVip();if(app.isVip())comments();};
@@ -2507,8 +2657,8 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);window.SiteIntro.apply(app.state.settings);updateSupport(app.state.settings);window.SiteIntro.afterClose(()=>showAnnouncement(app.state.settings));renderPlans();};
 
  renderPlans();
- sb.auth.onAuthStateChange((event)=>{setTimeout(async()=>{try{await syncProfile();app.renderAll();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
- setInterval(async()=>{try{const was=app.isVip();await syncProfile();if(was&&!app.isVip()||app.activeView==='watch'&&!app.isVip())app.renderAll();}catch{profile=null;app.renderAll();}},15000);setInterval(refreshPublicCatalog,60000);
+ sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(couponAccount&&session?.user?.id!==couponAccount)){profile=null;couponClear();}setTimeout(async()=>{try{await syncProfile();app.renderAll();void refreshCoupons();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
+ setInterval(async()=>{try{const was=app.isVip(),oldExpiry=profile?.vipExpiresAt;await syncProfile();if(was&&!app.isVip()||app.activeView==='watch'&&!app.isVip())app.renderAll();else if(oldExpiry!==profile?.vipExpiresAt&& !$('auth-modal')?.classList.contains('hidden'))app.syncAuthModalView();void refreshCoupons();}catch{profile=null;couponClear();app.renderAll();}},15000);setInterval(refreshPublicCatalog,60000);
 })();
 </script>
 <style id="festive-effects-style">
