@@ -382,6 +382,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 .vip-coupon-card .coupon-art{position:relative;min-height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 75% 0%,#fff6fc,transparent 65%),linear-gradient(125deg,#f8d7e9,#d9c2fa);padding:14px;color:#643580;text-align:center}
 .vip-coupon-card .coupon-art[hidden]{display:none!important}
 .vip-coupon-card img{width:100%;max-height:320px;object-fit:contain;background:#eeddf7;display:block}
+.vip-coupon-card img[hidden]{display:none!important}
 .vip-coupon-card .coupon-value{font-weight:900;font-size:clamp(27px,6vw,42px);line-height:1.2}
 .vip-coupon-card .coupon-gift{font-size:27px;color:#9a5db3}
 .vip-coupon-card .coupon-body{display:flex;flex-direction:column;flex:1;padding:15px;gap:8px;border-top:1px dashed #ccabdd}
@@ -2435,7 +2436,16 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
    const value=document.createElement('div');value.className='coupon-value';value.textContent='+'+c.bonus_days+' วัน';
    const subtitle=document.createElement('div');subtitle.textContent='รับชมซีรีส์เพิ่มฟรี';art.append(icon,value,subtitle);
    const url=couponImage(c.image_url);
-   if(url){const img=document.createElement('img');img.alt='ป้ายคูปอง '+c.title;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{img.remove();art.hidden=false;};img.onload=()=>{art.hidden=true;};el.append(img);}
+   if(url){
+     const img=document.createElement('img');
+     img.alt='ป้ายคูปอง '+c.title;img.loading='eager';img.decoding='async';
+     img.referrerPolicy='no-referrer';img.hidden=true;
+     // Keep the built-in art visible until the uploaded image has actually loaded.
+     img.onload=()=>{if(img.naturalWidth>0){img.hidden=false;art.hidden=true;}};
+     img.onerror=()=>{img.remove();art.hidden=false;};
+     el.append(img);
+     img.src=url; // Request the saved coupon image; handlers are installed first.
+   }
    el.append(art);
    const body=document.createElement('div');body.className='coupon-body';
    const title=document.createElement('h3');title.textContent=c.title;body.append(title);
