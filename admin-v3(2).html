@@ -86,6 +86,9 @@
       <button type="button" onclick="adminApp.setTab('plans')" id="tab-plans" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
         <i class="fa-solid fa-crown mr-1.5"></i>แพ็กเกจ VIP
       </button>
+      <button type="button" onclick="adminApp.setTab('coupons')" id="tab-coupons" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
+        <i class="fa-solid fa-ticket mr-1.5"></i>จัดการคูปอง
+      </button>
       <button type="button" onclick="adminApp.setTab('settings')" id="tab-settings" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
         <i class="fa-solid fa-tags mr-1.5"></i>โปรโมชั่น & หน้าปกเพจ
       </button>
@@ -225,7 +228,7 @@
 
         setTab(tabKey) {
           this.tab = tabKey;
-          const keys = ["slips", "series", "analytics", "commentAlerts", "categories", "plans", "settings", "home", "appearance", "members"];
+          const keys = ["slips", "series", "analytics", "commentAlerts", "categories", "plans", "coupons", "settings", "home", "appearance", "members"];
           keys.forEach((k) => {
             const btn = document.getElementById("tab-" + k);
             if (!btn) return;
@@ -638,6 +641,10 @@ target.episodes.push({
           const container = document.getElementById("admin-panel-container");
           if (!container) return;
 
+          if (this.tab === "coupons" && this.mountCoupons) {
+            this.mountCoupons(container);
+            return;
+          }
           if (this.tab === "analytics" && this.mountAnalytics) {
             this.mountAnalytics(container);
             return;
@@ -1956,5 +1963,230 @@ if (!app || !client) {
 })();
 
 </script>
+<script id="vip-coupon-admin-script">
+(()=>{
+ 'use strict';
+ const app=window.adminApp,client=window.sb;
+ const table='site_vip_coupon_campaigns',esc=s=>app.escapeHTML(String(s??''));
+ const input='block w-full mt-1 px-3 py-2.5 text-sm text-white bg-luxury-surface border border-white/15 rounded-xl focus:outline-none focus:border-luxury-pink';
+ const button='px-3 py-2 rounded-xl border border-white/15 bg-luxury-surface hover:border-luxury-pink text-xs font-semibold disabled:opacity-50';
+ const primary='px-4 py-2.5 rounded-xl gold-pink-gradient text-black text-sm font-bold disabled:opacity-50';
+ const datestr=x=>new Date(x).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
+ const bangkok=x=>new Date(new Date(x).getTime()+7*3600000).toISOString().slice(0,16);
+ const audienceLabel={all:'สมาชิก VIP ทุกคนที่ยังไม่หมดอายุ',new:'สมัครหรือต่ออายุ VIP ในช่วงโปรโมชั่น',existing:'เคยเป็น VIP ก่อนเริ่มโปรโมชั่น'};
+ const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'?u.href:'';}catch{return '';}};
+ const message=e=>e?.code==='PGRST202'||e?.code==='42P01'?'ยังไม่ได้ติดตั้งระบบคูปอง กรุณารัน setup-vip-coupons.sql ใน Supabase SQL Editor ก่อน':e?.message||'เกิดข้อผิดพลาด กรุณาลองใหม่';
+ const root=()=>app.tab==='coupons'?document.getElementById('coupon-admin-root'):null;
+ let authEpoch=0,campaigns=[],loading=false,busy=false,editorId=null,historyId=null,historyOffset=0,historyRequest=0,previewObject='';
+ let loadRequest=0;
+ function revokePreview(){if(previewObject){URL.revokeObjectURL(previewObject);previewObject='';}}
+ function status(text,error=false){const el=root()?.querySelector('#coupon-admin-notice');if(el){el.textContent=text;el.className='text-sm '+(error?'text-red-300':'text-luxury-pink');}}
+ function dateValue(v){const d=new Date(v+'+07:00');if(!v||!Number.isFinite(d.getTime()))throw Error('กรุณาระบุวันที่และเวลาให้ครบ');return d.toISOString();}
+ function preview(form){
+   revokePreview();
+   const img=form.querySelector('#coupon-preview-img'),hint=form.querySelector('#coupon-preview-hint'),file=form.elements.image_file.files[0];
+   let url=safeUrl(form.elements.image_url.value.trim());
+   if(file&&['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size<=8*1024*1024){previewObject=URL.createObjectURL(file);url=previewObject;}
+   img.hidden=!url;hint.hidden=!!url;
+   if(url)img.src=url;else img.removeAttribute('src');
+   img.onerror=()=>{img.hidden=true;hint.hidden=false;hint.textContent='ไม่สามารถแสดงรูปได้ จะใช้ป้ายคูปองพื้นฐานแทน';};
+   if(!url)hint.textContent='🎁 +'+(form.elements.bonus_days.value||'7')+' วัน • ป้ายพื้นฐาน (หากไม่ใส่รูป)';
+ }
+ function edit(c=null){
+   const ui=root();if(!ui||busy)return;
+   const f=ui.querySelector('#coupon-form');editorId=c?.id||null;
+   f.reset();f.elements.title.value=c?.title||'';f.elements.description.value=c?.description||'';
+   f.elements.bonus_days.value=c?.bonus_days||7;f.elements.audience.value=c?.audience||'all';
+   f.elements.starts_at.value=bangkok(c?.starts_at||Date.now());f.elements.ends_at.value=bangkok(c?.ends_at||Date.now()+7*86400000);
+   f.elements.max_claims.value=c?.max_claims||0;f.elements.image_url.value=c?.image_url||'';
+   f.elements.enabled.checked=c?.enabled??false;f.elements.show_popup.checked=c?.show_popup??true;
+   ui.querySelector('#coupon-editor-title').textContent=c?'แก้ไขคูปอง':'สร้างคูปองใหม่';
+   ui.querySelector('#coupon-edit-cancel').hidden=!c;f.querySelector('[type=submit]').textContent=c?'บันทึกการแก้ไข':'สร้างคูปอง';
+   preview(f);
+ }
+ function campaignState(c){
+   if(c.archived_at)return ['นำออกแล้ว','text-gray-400'];
+   if(!c.enabled)return ['ปิดใช้งาน','text-gray-400'];
+   if(Date.now()<Date.parse(c.starts_at))return ['รอเริ่ม','text-luxury-gold'];
+   if(Date.now()>=Date.parse(c.ends_at))return ['หมดเวลา','text-gray-400'];
+   if(c.max_claims>0&&Number(c.claimed_count)>=c.max_claims)return ['เต็มจำนวน','text-luxury-gold'];
+   return ['เปิดใช้งาน','text-emerald-300'];
+ }
+ function drawCampaigns(){
+   const ui=root();if(!ui)return;
+   const list=ui.querySelector('#coupon-admin-list');list.replaceChildren();
+   ui.querySelector('#coupon-count').textContent=campaigns.filter(c=>!c.archived_at).length+' คูปอง';
+   if(!campaigns.length){list.innerHTML='<p class="text-gray-400 text-sm p-4 text-center border border-dashed border-white/15 rounded-xl">ยังไม่มีคูปอง สร้างรายการแรกด้านบนได้เลย</p>';return;}
+   for(const c of campaigns){
+     const [state,color]=campaignState(c),el=document.createElement('article');el.className='p-3 sm:p-4 bg-luxury-surface border border-white/10 rounded-xl space-y-3';
+     const pic=safeUrl(c.image_url);
+     el.innerHTML='<div class="flex gap-3 items-start">'+(pic?'<img alt="ป้ายคูปอง" class="coupon-list-image w-20 h-20 object-contain rounded-lg bg-black/20 shrink-0" loading="lazy">':'<div class="w-16 h-16 rounded-xl bg-luxury-pink/10 border border-luxury-pink/30 grid place-content-center text-luxury-pink shrink-0"><i class="fa-solid fa-gift text-2xl"></i></div>')+
+      '<div class="min-w-0 flex-1"><div class="flex flex-wrap gap-2 items-center"><h3 class="font-bold text-white break-words">'+esc(c.title)+'</h3><span class="text-xs font-bold '+color+'">'+state+'</span></div><p class="text-sm text-luxury-pink font-bold mt-1">+'+esc(c.bonus_days)+' วันฟรี</p><p class="text-xs text-gray-300 break-words mt-1">'+esc(audienceLabel[c.audience])+'</p></div></div>'+
+      '<div class="text-xs text-gray-300 space-y-1"><p>เริ่ม '+esc(datestr(c.starts_at))+' น. → สิ้นสุด '+esc(datestr(c.ends_at))+' น.</p><p>รับแล้ว '+esc(c.claimed_count)+' / '+(c.max_claims?esc(c.max_claims)+' คน':'ไม่จำกัด')+' · '+(c.show_popup?'มีป๊อปอัปหลังชำระสำเร็จ':'ไม่มีป๊อปอัป')+'</p>'+ (c.description?'<p class="break-words whitespace-pre-wrap">'+esc(c.description)+'</p>':'')+'</div><div class="flex flex-wrap gap-2 coupon-actions"></div>';
+     if(pic){const img=el.querySelector('img');img.src=pic;img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();}
+     const actions=el.querySelector('.coupon-actions');const add=(label,fn,extra='')=>{const b=document.createElement('button');b.type='button';b.className=button+' '+extra;b.textContent=label;b.disabled=busy;b.onclick=fn;actions.append(b);};
+     if(!c.archived_at){add('แก้ไข',()=>{edit(c);ui.querySelector('#coupon-form').scrollIntoView({behavior:'smooth',block:'start'});});add(c.enabled?'ปิดคูปอง':'เปิดคูปอง',()=>changeCampaign(c,{enabled:!c.enabled}));add('นำออก',()=>{if(confirm('นำคูปอง "'+c.title+'" ออกใช่หรือไม่? สมาชิกที่รับไปแล้วจะไม่เสียวันเดิม และยังตรวจประวัติได้'))changeCampaign(c,{enabled:false,archived_at:new Date().toISOString()});},'text-red-300');}
+     add('ประวัติผู้รับสิทธิ์ ('+c.claimed_count+')',()=>{historyId=c.id;historyOffset=0;loadHistory();});
+     list.append(el);
+   }
+ }
+ async function loadCampaigns(){
+   const ui=root();if(!ui)return;const req=++loadRequest,epoch=authEpoch;loading=true;
+   ui.querySelector('#coupon-refresh').disabled=true;status('กำลังโหลดคูปอง...');
+   try{
+     const {data,error}=await client.rpc('site_admin_vip_coupons_v1');
+     if(epoch!==authEpoch||req!==loadRequest||root()!==ui)return;
+     if(error)throw error;
+     campaigns=Array.isArray(data)?data:[];status('');drawCampaigns();
+     if(historyId)loadHistory();
+   }catch(e){if(epoch===authEpoch&&req===loadRequest&&root()===ui){campaigns=[];drawCampaigns();status(message(e),true);}}
+   finally{if(req===loadRequest){loading=false;if(root()===ui)ui.querySelector('#coupon-refresh').disabled=false;}}
+ }
+ function setBusy(value){
+   busy=value;const ui=root();if(!ui)return;
+   ui.querySelector('#coupon-form fieldset').disabled=value;
+   ui.querySelector('#coupon-form [type=submit]').disabled=value;
+   ui.querySelector('#coupon-edit-cancel').disabled=value;
+   ui.querySelectorAll('.coupon-actions button').forEach(b=>b.disabled=value);
+ }
+ async function checkedAdmin(epoch){
+   if(epoch!==authEpoch||!(await checkIsAdmin())||epoch!==authEpoch)throw Error('กรุณาเข้าสู่ระบบแอดมินอีกครั้ง');
+ }
+ async function saveCoupon(form){
+   if(busy)return;
+   const epoch=authEpoch,id=editorId,ui=root();
+   let payload,file;
+   try{
+     const f=form.elements,title=f.title.value.trim(),description=f.description.value.trim(),days=Number(f.bonus_days.value),cap=Number(f.max_claims.value);
+     const starts_at=dateValue(f.starts_at.value),ends_at=dateValue(f.ends_at.value);
+     if(!title||title.length>120||description.length>500||!Number.isInteger(days)||days<1||days>365||!Number.isInteger(cap)||cap<0||cap>1000000||Date.parse(ends_at)<=Date.parse(starts_at))throw Error('กรุณาตรวจชื่อ จำนวนวัน (1–365) จำนวนสิทธิ์ และวันสิ้นสุดให้ถูกต้อง');
+     let image_url=f.image_url.value.trim();file=f.image_file.files[0];
+     if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024))throw Error('รูปต้องเป็น JPG, PNG หรือ WebP ไม่เกิน 8 MB');
+     if(!file&&image_url&&!safeUrl(image_url))throw Error('ลิงก์รูปต้องขึ้นต้นด้วย https://');
+     payload={title,description,bonus_days:days,audience:f.audience.value,starts_at,ends_at,max_claims:cap,image_url,enabled:f.enabled.checked,show_popup:f.show_popup.checked};
+   }catch(e){status(message(e),true);return;}
+   setBusy(true);status('กำลังบันทึกคูปอง...');
+   try{
+     await checkedAdmin(epoch);
+     if(file){
+       const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type],path='site/coupon-'+crypto.randomUUID()+'.'+ext;
+       const {error}=await client.storage.from('site-media').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+       if(error)throw Error('อัปโหลดรูปคูปองไม่สำเร็จ: '+error.message);
+       payload.image_url=client.storage.from('site-media').getPublicUrl(path).data.publicUrl;
+       form.elements.image_url.value=payload.image_url;form.elements.image_file.value='';
+       await checkedAdmin(epoch);
+     }
+     const q=id?client.from(table).update(payload).eq('id',id):client.from(table).insert(payload);
+     const {error}=await q.select('id').single();if(error)throw error;
+     if(epoch!==authEpoch)return;
+     app.toast(id?'แก้ไขคูปองสำเร็จ':'สร้างคูปองสำเร็จ','success');
+     setBusy(false);if(root()===ui)edit();await loadCampaigns();
+   }catch(e){if(epoch===authEpoch){status(message(e),true);app.toast(message(e),'error');}}
+   finally{if(epoch===authEpoch)setBusy(false);}
+ }
+ async function changeCampaign(c,changes){
+   if(busy)return;
+   const epoch=authEpoch;setBusy(true);status('กำลังอัปเดตคูปอง...');
+   try{
+     await checkedAdmin(epoch);
+     const {error}=await client.from(table).update(changes).eq('id',c.id).select('id').single();if(error)throw error;
+     if(epoch!==authEpoch)return;
+     setBusy(false);if(editorId===c.id)edit();
+     app.toast(changes.archived_at?'นำคูปองออกแล้ว':'อัปเดตสถานะสำเร็จ','success');await loadCampaigns();
+   }catch(e){if(epoch===authEpoch){status(message(e),true);app.toast(message(e),'error');}}
+   finally{if(epoch===authEpoch)setBusy(false);}
+ }
+ async function loadHistory(){
+   const ui=root();if(!ui||!historyId)return;
+   const id=historyId,offset=historyOffset,req=++historyRequest,epoch=authEpoch,section=ui.querySelector('#coupon-history'),result=ui.querySelector('#coupon-history-results');
+   section.hidden=false;ui.querySelector('#coupon-history-title').textContent='ผู้รับคูปอง: '+(campaigns.find(c=>c.id===id)?.title||'');
+   result.textContent='กำลังโหลดประวัติ...';ui.querySelector('#coupon-history-prev').disabled=true;ui.querySelector('#coupon-history-next').disabled=true;
+   try{
+     const {data,error}=await client.rpc('site_admin_vip_coupon_history_v1',{p_campaign_id:id,p_offset:offset});
+     if(epoch!==authEpoch||req!==historyRequest||root()!==ui)return;
+     if(error)throw error;
+     const rows=Array.isArray(data)?data:[];result.replaceChildren();
+     if(!rows.length)result.textContent='ไม่พบประวัติผู้รับสิทธิ์ในหน้านี้';
+     for(const r of rows){
+       const el=document.createElement('div');el.className='rounded-lg p-3 bg-luxury-surface border border-white/10 space-y-1';
+       const email=document.createElement('p');email.className='text-sm font-semibold break-all text-white';email.textContent=r.email||r.user_id;
+       const time=document.createElement('p');time.className='text-xs text-gray-300';time.textContent=datestr(r.claimed_at)+' น. · +'+r.bonus_days+' วัน';
+       const expiry=document.createElement('p');expiry.className='text-xs text-gray-300';expiry.textContent='หมดอายุเดิม '+datestr(r.old_expires_at)+' น. → ใหม่ '+datestr(r.new_expires_at)+' น.';
+       el.append(email,time,expiry);result.append(el);
+     }
+     ui.querySelector('#coupon-history-prev').disabled=offset===0;
+     ui.querySelector('#coupon-history-next').disabled=rows.length<50||offset+50>=Number(campaigns.find(c=>c.id===id)?.claimed_count||Infinity);
+     ui.querySelector('#coupon-history-page').textContent='หน้า '+(offset/50+1);
+   }catch(e){if(epoch===authEpoch&&req===historyRequest&&root()===ui)result.textContent=message(e);}
+ }
+ app.mountCoupons=container=>{
+   // Realtime updates elsewhere in the admin must not discard a partially edited form.
+   if(container.querySelector('#coupon-admin-root'))return;
+   revokePreview();editorId=null;historyId=null;campaigns=[];loadRequest++;historyRequest++;
+   container.innerHTML=`<div id="coupon-admin-root" class="space-y-5">
+   <div class="flex flex-wrap justify-between items-center gap-3">
+     <div><h2 class="text-xl font-bold text-luxury-pink"><i class="fa-solid fa-ticket mr-2"></i>จัดการคูปองเพิ่มวัน VIP</h2><p class="text-xs text-gray-400 mt-1">แจกวันเพิ่มต่อจากวันหมดอายุเดิม · รับได้ 1 ครั้งต่อบัญชีต่อคูปอง</p></div>
+     <button id="coupon-refresh" type="button" class="${button}"><i class="fa-solid fa-rotate mr-1"></i>รีเฟรช</button>
+   </div>
+   <form id="coupon-form" class="rounded-2xl bg-luxury-surface border border-luxury-pink/30 p-4 space-y-4">
+    <div class="flex justify-between gap-2 items-center"><h3 id="coupon-editor-title" class="font-bold text-white">สร้างคูปองใหม่</h3><button type="button" id="coupon-edit-cancel" class="${button}" hidden>ยกเลิกแก้ไข</button></div>
+    <fieldset class="space-y-3">
+      <label class="text-xs text-gray-300 block">ชื่อคูปอง<input name="title" maxlength="120" required placeholder="เช่น ของขวัญส่งท้ายปี" class="${input}"></label>
+      <label class="text-xs text-gray-300 block">ข้อความบนคูปอง (ไม่บังคับ)<textarea name="description" maxlength="500" rows="2" placeholder="คำอธิบายหรือเงื่อนไขเพิ่มเติม" class="${input}"></textarea></label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+       <label class="text-xs text-gray-300 block">จำนวนวันที่เพิ่มฟรี<input type="number" name="bonus_days" min="1" max="365" required value="7" class="${input}"></label>
+       <label class="text-xs text-gray-300 block">จำกัดจำนวนคน (0 = ไม่จำกัด)<input name="max_claims" type="number" min="0" max="1000000" required value="0" class="${input}"></label>
+      </div>
+      <label class="text-xs text-gray-300 block">กลุ่มที่มีสิทธิ์<select name="audience" class="${input}"><option value="all">สมาชิก VIP ทุกคนที่ยังไม่หมดอายุ</option><option value="new">สมัครหรือต่ออายุ VIP ในช่วงโปรโมชั่น</option><option value="existing">เคยเป็น VIP ก่อนเริ่มโปรโมชั่น</option></select></label>
+      <p class="text-xs text-gray-400">ทุกกลุ่มต้องมี VIP ใช้งานอยู่ขณะกดรับ · การสมัคร/ต่ออายุจะเริ่มเก็บเวลาเมื่อเปิดสิทธิ์หรือเพิ่มวัน VIP ในระบบหลังติดตั้ง ไม่รวมวันที่แจกจากคูปอง</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+       <label class="text-xs text-gray-300 block">เริ่มรับสิทธิ์ (เวลาไทย)<input type="datetime-local" name="starts_at" required class="${input}"></label>
+       <label class="text-xs text-gray-300 block">ปิดรับสิทธิ์ (เวลาไทย)<input type="datetime-local" name="ends_at" required class="${input}"></label>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+       <div class="space-y-2">
+        <label class="text-xs text-gray-300 block">รูปป้ายคูปอง (URL)<input type="url" name="image_url" maxlength="2048" placeholder="https://..." class="${input}"></label>
+        <label class="text-xs text-gray-300 block">หรืออัปโหลดรูปจากเครื่อง<input type="file" name="image_file" accept="image/jpeg,image/png,image/webp" class="${input}"><span class="block text-gray-400 mt-1">JPG, PNG, WebP ไม่เกิน 8 MB · ไม่ใส่รูปได้</span></label>
+        <button type="button" id="coupon-remove-image" class="${button}">นำรูปออก</button>
+       </div>
+       <div class="rounded-xl p-2 text-center border border-luxury-pink/30 bg-[#f5e5fa] text-[#623580] grid place-content-center min-h-[120px] overflow-hidden">
+        <img id="coupon-preview-img" alt="ตัวอย่างป้ายคูปอง" class="max-h-60 mx-auto object-contain rounded-lg" hidden>
+        <p id="coupon-preview-hint" class="font-bold text-sm px-4 py-6"></p>
+       </div>
+      </div>
+      <label class="flex gap-2 items-center text-sm cursor-pointer text-gray-200"><input name="enabled" type="checkbox" class="accent-pink-500 w-4 h-4">เปิดใช้งานคูปอง (สมาชิกที่มีสิทธิ์จะเห็นในหน้าเว็บและโปรไฟล์)</label>
+      <label class="flex gap-2 items-center text-sm cursor-pointer text-gray-200"><input name="show_popup" type="checkbox" checked class="accent-pink-500 w-4 h-4">เด้งป้ายหลังตรวจสลิปและเปิด VIP สำเร็จ</label>
+    </fieldset>
+    <button type="submit" class="${primary} w-full sm:w-auto">สร้างคูปอง</button>
+   </form>
+   <p id="coupon-admin-notice" class="text-sm text-luxury-pink" role="status" aria-live="polite"></p>
+   <div class="flex items-center justify-between gap-2"><h3 class="text-base font-bold text-white">คูปองทั้งหมด</h3><span id="coupon-count" class="text-xs text-gray-400"></span></div>
+   <div id="coupon-admin-list" class="space-y-3"></div>
+   <section id="coupon-history" hidden class="p-4 rounded-xl border border-white/10 space-y-3">
+     <div class="flex flex-wrap justify-between gap-2 items-center"><h3 id="coupon-history-title" class="font-bold text-luxury-pink break-words"></h3><button id="coupon-history-close" type="button" class="${button}">ปิดประวัติ</button></div>
+     <div id="coupon-history-results" class="space-y-2 text-sm text-gray-300"></div>
+     <div class="flex justify-between items-center gap-2"><button id="coupon-history-prev" type="button" class="${button}">ก่อนหน้า</button><span id="coupon-history-page" class="text-xs text-gray-400">หน้า 1</span><button id="coupon-history-next" type="button" class="${button}">ถัดไป</button></div>
+   </section>
+   </div>`;
+   const ui=root(),form=ui.querySelector('#coupon-form');
+   form.onsubmit=e=>{e.preventDefault();saveCoupon(form);};
+   form.elements.image_url.oninput=()=>preview(form);form.elements.image_file.onchange=()=>preview(form);form.elements.bonus_days.oninput=()=>preview(form);
+   ui.querySelector('#coupon-remove-image').onclick=()=>{form.elements.image_url.value='';form.elements.image_file.value='';preview(form);};
+   ui.querySelector('#coupon-edit-cancel').onclick=()=>edit();
+   ui.querySelector('#coupon-refresh').onclick=loadCampaigns;
+   ui.querySelector('#coupon-history-prev').onclick=()=>{historyOffset=Math.max(0,historyOffset-50);loadHistory();};
+   ui.querySelector('#coupon-history-next').onclick=()=>{historyOffset+=50;loadHistory();};
+   ui.querySelector('#coupon-history-close').onclick=()=>{historyId=null;historyRequest++;ui.querySelector('#coupon-history').hidden=true;};
+   edit();loadCampaigns();
+ };
+ client.auth.onAuthStateChange((event)=>{
+   if(event==='SIGNED_OUT'||event==='SIGNED_IN'){
+     if(event==='SIGNED_OUT'){authEpoch++;loadRequest++;historyRequest++;busy=false;loading=false;campaigns=[];editorId=null;historyId=null;revokePreview();const ui=root();if(ui)ui.remove();}
+     else if(root()&&!loading){setTimeout(loadCampaigns,150);}
+   }
+ });
+})();
+</script>
+
 </body>
 </html>
