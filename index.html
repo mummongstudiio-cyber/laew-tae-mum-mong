@@ -2413,6 +2413,10 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 #recommend-popup .recommend-description{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 #recommend-popup .recommend-cta{display:block;width:100%;padding:12px 15px;border-radius:13px;background:linear-gradient(110deg,#a768c3,#e589bb);color:#fff;font-weight:800;font-size:15px}
 #recommend-popup .recommend-skip{display:flex;justify-content:center;align-items:center;gap:7px;color:#745282;font-size:12px}
+#recommend-popup .recommend-controls{display:flex;align-items:center;justify-content:space-between;gap:7px;color:#713e88;font-size:12px;line-height:1.2}
+#recommend-popup .recommend-controls button{min-width:34px;min-height:32px;padding:6px 8px;border-radius:9px;border:1px solid #e6cce9;background:#f4e4f5;color:#653679;font-weight:700}
+#recommend-popup .recommend-count{font-weight:700;white-space:nowrap}
+#recommend-popup .recommend-pause{white-space:nowrap;flex:none}
 #recommend-popup [hidden]{display:none!important}
 </style>
 <dialog id="recommend-popup" aria-labelledby="recommend-heading">
@@ -2420,6 +2424,12 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
     <div class="recommend-top"><span>✦ คลิปแนะนำ</span><button type="button" class="recommend-close" aria-label="ปิดป้ายแนะนำ">×</button></div>
     <img class="recommend-art" alt="ปกคลิปแนะนำ" decoding="async" hidden>
     <div class="recommend-details">
+      <div class="recommend-controls" hidden aria-label="สลับป้ายแนะนำ">
+        <button type="button" class="recommend-prev" aria-label="ป้ายก่อนหน้า">❮</button>
+        <span class="recommend-count" aria-live="off">1 / 1</span>
+        <button type="button" class="recommend-next" aria-label="ป้ายถัดไป">❯</button>
+        <button type="button" class="recommend-pause" aria-label="หยุดสลับป้ายอัตโนมัติ">หยุดเลื่อน</button>
+      </div>
       <h2 class="recommend-title" id="recommend-heading"></h2>
       <p class="recommend-episode"></p>
       <p class="recommend-description" hidden></p>
@@ -2686,6 +2696,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  }
  window.addEventListener('resize',()=>{if(recommendationDialog.open)fitRecommendationArt();},{passive:true});
  let recommendationAuthReady=false,recommendationUser=null,recommendationCurrent=null;
+ let recommendationArtRequest=0;
  const recommendationCheck=new URLSearchParams(location.search).get('recommend')==='check';
  const recommendationIntroPreview=new URLSearchParams(location.search).get('intro')==='preview';
  let recommendationDiagnostic=null, recommendationShownInCheck=false;
@@ -2707,41 +2718,107 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  function recommendationClose(){
    if(!recommendationDialog.open)return;
    if(!recommendationCheck&&recommendationCurrent&&recommendationDialog.querySelector('input').checked)recWrite(recommendationCurrent.key+':skip',thaiDay());
+   recommendationArtRequest++;
    recommendationDialog.close();recommendationCurrent=null;
  }
  recommendationDialog.querySelector('.recommend-close').onclick=recommendationClose;
  recommendationDialog.addEventListener('cancel',e=>{e.preventDefault();recommendationClose();});
  recommendationDialog.querySelector('.recommend-cta').onclick=()=>{
-   const current=recommendationCurrent;if(!current)return;
+   const item=recommendationCurrent?.items[recommendationCurrent.index];if(!item)return;
    recommendationClose();
-   const s=app.state.series.find(s=>String(s.id)===String(current.seriesId));
-   const ep=s?.episodes?.find(e=>String(e.id)===String(current.episodeId));
+   const s=app.state.series.find(s=>String(s.id)===String(item.series.id));
+   const ep=s?.episodes?.find(e=>String(e.id)===String(item.episode.id));
    if(s&&ep)app.openSeriesWatch(s.id,ep.id);
  };
+ function getRecommendationItems(cfg,now){
+   if(!Object.keys(cfg).length)return {items:[],reason:'ยังไม่พบการตั้งค่าป้ายที่บันทึกในข้อมูลสาธารณะของเว็บไซต์'};
+   if(cfg.enabled!==true)return {items:[],reason:'ป้ายยังปิดอยู่'};
+   const slides=Array.isArray(cfg.slides)?cfg.slides:[cfg],items=[],reasons=[];
+   slides.forEach((slide,n)=>{
+     if(!slide||slide.enabled===false)return;
+     const s=(app.state.series||[]).find(s=>String(s.id)===String(slide.seriesId));
+     const ep=s?.episodes?.find(e=>String(e.id)===String(slide.episodeId));
+     const start=slide.startsAt?Date.parse(slide.startsAt):null,end=slide.endsAt?Date.parse(slide.endsAt):null;
+     let reason='';
+     if(!s||!ep)reason='ไม่พบเรื่องหรือตอนที่เลือกในรายการคลิป';
+     else if((start!==null&&!Number.isFinite(start))||(end!==null&&!Number.isFinite(end)))reason='รูปแบบเวลาที่บันทึกไม่ถูกต้อง';
+     else if(start!==null&&now<start)reason='ยังไม่ถึงเวลาเริ่มแสดง';
+     else if(end!==null&&now>=end)reason='เลยเวลาสิ้นสุดแล้ว';
+     else if(['members','guests'].includes(slide.audience)&&!recommendationAuthReady)reason='กำลังตรวจสถานะการเข้าสู่ระบบ';
+     else if(slide.audience==='members'&&!recommendationUser)reason='ป้ายแสดงเฉพาะสมาชิกที่เข้าสู่ระบบ';
+     else if(slide.audience==='guests'&&recommendationUser)reason='ป้ายแสดงเฉพาะผู้ที่ยังไม่ได้เข้าสู่ระบบ';
+     if(reason)reasons.push(reason);
+     else items.push({id:String(slide.id||slide.seriesId+':'+slide.episodeId+':'+n),slide,series:s,episode:ep});
+   });
+   return {items,reason:items.length?'':reasons[0]||'ยังไม่มีป้ายที่เปิดใช้งาน'};
+ }
+ function updateRecommendationControls(){
+   const c=recommendationCurrent,controls=recommendationDialog.querySelector('.recommend-controls');
+   if(!c){controls.hidden=true;return;}
+   const multiple=c.items.length>1;controls.hidden=!multiple;
+   recommendationDialog.querySelector('.recommend-count').textContent=(c.index+1)+' / '+c.items.length;
+   const pause=recommendationDialog.querySelector('.recommend-pause');
+   pause.hidden=!c.autoAllowed;
+   pause.textContent=c.paused?'เล่นต่อ':'หยุดเลื่อน';
+   pause.setAttribute('aria-label',c.paused?'เล่นสลับป้ายอัตโนมัติต่อ':'หยุดสลับป้ายอัตโนมัติ');
+ }
+ function paintRecommendationSlide(){
+   const c=recommendationCurrent, item=c?.items[c.index];if(!item)return;
+   const {slide,series:s,episode:ep}=item, img=recommendationDialog.querySelector('.recommend-art');
+   const url=couponImage(slide.image||s.poster),request=++recommendationArtRequest;
+   // Only the current slide's image may affect the popup's aspect ratio.
+   resetRecommendationArt();img.hidden=true;
+   img.onload=()=>{if(request!==recommendationArtRequest||!recommendationCurrent)return;img.hidden=false;fitRecommendationArt();};
+   img.onerror=()=>{if(request!==recommendationArtRequest)return;img.hidden=true;resetRecommendationArt();};
+   if(url){img.src=url;if(img.complete&&img.naturalWidth){img.hidden=false;fitRecommendationArt();}}else img.removeAttribute('src');
+   recommendationDialog.querySelector('.recommend-title').textContent=slide.title||s.title;
+   recommendationDialog.querySelector('.recommend-episode').textContent=(slide.title?s.title+' · ':'')+ep.title+(s.isUncut||ep.isUncut?' · UNCUT':'');
+   const desc=recommendationDialog.querySelector('.recommend-description');
+   desc.textContent=slide.description||'';desc.hidden=!desc.textContent;
+   recommendationDialog.querySelector('.recommend-cta').textContent=slide.buttonText||'รับชมเลย';
+   c.nextAt=Date.now()+c.seconds*1000;updateRecommendationControls();
+   // Returning to the start keeps tall portrait posters legible after a manual change.
+   recommendationDialog.scrollTop=0;
+ }
+ function moveRecommendation(delta,manual=false){
+   const c=recommendationCurrent;if(!c||c.items.length<2)return;
+   if(manual)c.paused=true;
+   c.index=(c.index+delta+c.items.length)%c.items.length;paintRecommendationSlide();
+ }
+ recommendationDialog.querySelector('.recommend-prev').onclick=()=>moveRecommendation(-1,true);
+ recommendationDialog.querySelector('.recommend-next').onclick=()=>moveRecommendation(1,true);
+ recommendationDialog.querySelector('.recommend-pause').onclick=()=>{
+   const c=recommendationCurrent;if(!c||!c.autoAllowed)return;
+   c.paused=!c.paused;c.nextAt=Date.now()+c.seconds*1000;updateRecommendationControls();
+ };
+ // Support swipe gestures on the image; don't intercept vertical scrolling.
+ let recommendationTouch=null;
+ const recommendationArt=recommendationDialog.querySelector('.recommend-art');
+ recommendationArt.addEventListener('touchstart',e=>{if(e.touches.length===1)recommendationTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};else recommendationTouch=null;},{passive:true});
+ recommendationArt.addEventListener('touchend',e=>{
+   if(!recommendationTouch||!e.changedTouches.length)return;
+   const dx=e.changedTouches[0].clientX-recommendationTouch.x,dy=e.changedTouches[0].clientY-recommendationTouch.y;recommendationTouch=null;
+   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)moveRecommendation(dx<0?1:-1,true);
+ },{passive:true});
+ recommendationArt.addEventListener('touchcancel',()=>{recommendationTouch=null;},{passive:true});
  function recommendationTick(){
-   // Fresh catalogue data, not the Intro callback or a cached login event, controls readiness.
    if(recommendationIntroPreview||document.hidden)return;
    if(!app.catalogReceived){recommendationStatus('กำลังรอข้อมูลเว็บไซต์จาก Supabase');return;}
-   const cfg=app.state.settings?.clipRecommendation||{};
-   const now=Date.now(), start=cfg.startsAt?Date.parse(cfg.startsAt):null, end=cfg.endsAt?Date.parse(cfg.endsAt):null;
-   const s=(app.state.series||[]).find(s=>String(s.id)===String(cfg.seriesId));
-   const ep=s?.episodes?.find(e=>String(e.id)===String(cfg.episodeId));
-   const key='ltmm:clip-recommend:'+String(cfg.revision||cfg.seriesId+':'+cfg.episodeId);
-   let reason='';
-   if(!Object.keys(cfg).length)reason='ยังไม่พบการตั้งค่าป้ายที่บันทึกในข้อมูลสาธารณะของเว็บไซต์';
-   else if(cfg.enabled!==true)reason='ป้ายยังปิดอยู่';
-   else if(!s||!ep)reason='ไม่พบเรื่องหรือตอนที่เลือกในรายการคลิป';
-   else if((start!==null&&!Number.isFinite(start))||(end!==null&&!Number.isFinite(end)))reason='รูปแบบเวลาที่บันทึกไม่ถูกต้อง';
-   else if(start!==null&&now<start)reason='ยังไม่ถึงเวลาเริ่มแสดง';
-   else if(end!==null&&now>=end)reason='เลยเวลาสิ้นสุดแล้ว';
-   // All visitors never have to wait for the Auth session event.
-   else if(['members','guests'].includes(cfg.audience)&&!recommendationAuthReady)reason='กำลังตรวจสถานะการเข้าสู่ระบบ';
-   else if(cfg.audience==='members'&&!recommendationUser)reason='ป้ายแสดงเฉพาะสมาชิกที่เข้าสู่ระบบ';
-   else if(cfg.audience==='guests'&&recommendationUser)reason='ป้ายแสดงเฉพาะผู้ที่ยังไม่ได้เข้าสู่ระบบ';
+   const cfg=app.state.settings?.clipRecommendation||{}, now=Date.now(), result=getRecommendationItems(cfg,now),items=result.items,reason=result.reason;
+   const key='ltmm:clip-recommend:'+String(cfg.revision||(Array.isArray(cfg.slides)?cfg.slides.map(s=>s?.id||s?.seriesId+':'+s?.episodeId).join('|'):cfg.seriesId+':'+cfg.episodeId));
    if(recommendationDialog.open){
-     if(reason||recommendationCurrent?.key!==key||app.activeView!=='home')recommendationClose();
-     else recommendationStatus('ป้ายแสดงสำเร็จแล้ว');
-     return;
+     const c=recommendationCurrent;
+     if(reason||!c||c.key!==key||app.activeView!=='home'){recommendationClose();return;}
+     const selected=c.items[c.index]?.id, pos=items.findIndex(item=>item.id===selected),same=c.items.length===items.length&&c.items.every((x,n)=>x.id===items[n].id);
+     c.items=items;c.index=pos>=0?pos:0;
+     if(!same){paintRecommendationSlide();}
+     else if(c.autoAllowed&&!c.paused&&items.length>1&&now>=c.nextAt){
+       const cta=recommendationDialog.querySelector('.recommend-cta');
+       // Do not change the target while the viewer is interacting with the watch button.
+       if(document.activeElement!==cta&&!cta.matches(':hover')&&!recommendationTouch)moveRecommendation(1);
+       else c.nextAt=now+1000;
+     }
+     recommendationStatus('ป้ายแสดงสำเร็จแล้ว ('+items.length+' ป้าย)');return;
    }
    if(reason){recommendationStatus(reason);return;}
    if(recommendationSeen.has(key)||recommendationShownInCheck){recommendationStatus('ป้ายแสดงในหน้านี้แล้ว — รีเฟรชเพื่อทดสอบซ้ำ');return;}
@@ -2751,25 +2828,13 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
    const busyOverlay=['auth-modal','vip-modal','security-shield-overlay'].some(id=>{const el=$(id);return !!(el&&!el.hidden&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none');});
    if(window.SiteIntro?.isOpen()||document.querySelector('dialog[open]')||busyOverlay){recommendationStatus('กำลังรอ Intro หรือหน้าต่างอื่นปิด');return;}
    try{
-     const img=recommendationDialog.querySelector('.recommend-art');
-     const imageURL=couponImage(cfg.image||s.poster);
-     resetRecommendationArt();
-     img.hidden=true;
-     img.onload=()=>{img.hidden=false;fitRecommendationArt();};
-     img.onerror=()=>{img.hidden=true;resetRecommendationArt();};
-     if(imageURL){img.src=imageURL;if(img.complete&&img.naturalWidth){img.hidden=false;fitRecommendationArt();}}
-     else img.removeAttribute('src');
-     recommendationDialog.querySelector('.recommend-title').textContent=cfg.title||s.title;
-     recommendationDialog.querySelector('.recommend-episode').textContent=(cfg.title?s.title+' · ':'')+ep.title+(s.isUncut||ep.isUncut?' · UNCUT':'');
-     const desc=recommendationDialog.querySelector('.recommend-description');
-     desc.textContent=cfg.description||'';desc.hidden=!desc.textContent;
-     recommendationDialog.querySelector('.recommend-cta').textContent=cfg.buttonText||'รับชมเลย';
+     const autoAllowed=cfg.auto!==false, reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+     recommendationCurrent={key,items,index:0,seconds:Math.min(30,Math.max(3,Number(cfg.seconds)||6)),autoAllowed,paused:reduceMotion,nextAt:0};
      recommendationDialog.querySelector('input').checked=false;
-     recommendationCurrent={key,seriesId:s.id,episodeId:ep.id};
-     recommendationDialog.showModal();
-     fitRecommendationArt();
+     paintRecommendationSlide();
+     recommendationDialog.showModal();fitRecommendationArt();
      recommendationSeen.add(key);
-     if(recommendationCheck){recommendationShownInCheck=true;recommendationStatus('ป้ายแสดงสำเร็จแล้ว — โหมดทดสอบไม่นับความถี่');}
+     if(recommendationCheck){recommendationShownInCheck=true;recommendationStatus('ป้ายแสดงสำเร็จแล้ว ('+items.length+' ป้าย) — โหมดทดสอบไม่นับความถี่');}
      else if(cfg.frequency==='once')recWrite(key,'seen');else if(cfg.frequency!=='entry')recWrite(key,thaiDay());
    }catch(err){recommendationCurrent=null;recommendationStatus('เปิดป้ายไม่สำเร็จ: '+(err.message||String(err)));console.warn('Recommendation popup:',err);}
  }
