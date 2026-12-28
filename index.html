@@ -2398,12 +2398,16 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 </script>
 
 <style id="recommend-popup-style">
-#recommend-popup{width:min(92vw,480px);max-height:90dvh;margin:auto;padding:0;overflow:auto;border:1px solid #c597d7;border-radius:22px;background:#fff5fb;color:#472b54;box-shadow:0 16px 70px #1c092f80}
+#recommend-popup{width:min(94vw,var(--recommend-width,480px));max-width:480px;max-height:92dvh;margin:auto;padding:0;overflow-x:hidden;overflow-y:auto;border:0;border-radius:18px;background:#fff5fb;color:#472b54;box-shadow:0 16px 70px #1c092f80;box-sizing:border-box}
 #recommend-popup::backdrop{background:#170c28b5;backdrop-filter:blur(3px)}
-#recommend-popup .recommend-inner{padding:17px;display:flex;flex-direction:column;gap:12px;text-align:center}
-#recommend-popup .recommend-top{display:flex;align-items:center;justify-content:space-between;color:#713e88;font-size:13px;font-weight:700}
+#recommend-popup .recommend-inner{position:relative;width:100%;padding:0;display:flex;flex-direction:column;gap:0;text-align:center}
+#recommend-popup .recommend-details{padding:15px 16px 16px;display:flex;flex-direction:column;gap:9px;text-align:center;min-width:0}
+#recommend-popup .recommend-top{display:flex;align-items:center;justify-content:space-between;color:#713e88;font-size:13px;font-weight:700;padding:12px 14px;gap:8px}
+#recommend-popup.recommend-has-art .recommend-top{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none}
+#recommend-popup.recommend-has-art .recommend-top span{background:rgba(48,24,60,.82);color:#fff;padding:6px 10px;border-radius:999px;backdrop-filter:blur(5px)}
+#recommend-popup.recommend-has-art .recommend-close{pointer-events:auto;background:rgba(42,20,53,.82);color:#fff;border-color:#ffffff80;box-shadow:0 1px 8px #0003}
 #recommend-popup .recommend-close{border:1px solid #dfc1e6;border-radius:50%;width:34px;height:34px;flex:none;font-size:24px;line-height:1;background:#f8e6f4;color:#633b76}
-#recommend-popup .recommend-art{display:block;width:100%;max-height:48dvh;object-fit:contain;background:#efe0f6;border-radius:13px}
+#recommend-popup .recommend-art{display:block;width:100%;height:auto;max-width:100%;max-height:none;object-fit:contain;background:transparent;border-radius:0;margin:0;padding:0;flex:none;aspect-ratio:auto}
 #recommend-popup .recommend-title{font-size:clamp(19px,4vw,25px);font-weight:800;line-height:1.3;color:#482754;overflow-wrap:anywhere}
 #recommend-popup .recommend-episode{font-size:13px;color:#775485;overflow-wrap:anywhere}
 #recommend-popup .recommend-description{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -2414,12 +2418,14 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 <dialog id="recommend-popup" aria-labelledby="recommend-heading">
   <div class="recommend-inner">
     <div class="recommend-top"><span>✦ คลิปแนะนำ</span><button type="button" class="recommend-close" aria-label="ปิดป้ายแนะนำ">×</button></div>
-    <img class="recommend-art" alt="ปกคลิปแนะนำ" hidden>
-    <h2 class="recommend-title" id="recommend-heading"></h2>
-    <p class="recommend-episode"></p>
-    <p class="recommend-description" hidden></p>
-    <button type="button" class="recommend-cta">รับชมเลย</button>
-    <label class="recommend-skip"><input type="checkbox"> ไม่แสดงอีกในวันนี้</label>
+    <img class="recommend-art" alt="ปกคลิปแนะนำ" decoding="async" hidden>
+    <div class="recommend-details">
+      <h2 class="recommend-title" id="recommend-heading"></h2>
+      <p class="recommend-episode"></p>
+      <p class="recommend-description" hidden></p>
+      <button type="button" class="recommend-cta">รับชมเลย</button>
+      <label class="recommend-skip"><input type="checkbox"> ไม่แสดงอีกในวันนี้</label>
+    </div>
   </div>
 </dialog>
 
@@ -2661,6 +2667,24 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 
 
  const recommendationDialog=$('recommend-popup'), recommendationSeen=new Set();
+ // Set the popup width from the actual image ratio; preserve the whole image, not a crop.
+ function fitRecommendationArt(){
+   const img=recommendationDialog.querySelector('.recommend-art');
+   if(img.hidden||!img.naturalWidth||!img.naturalHeight)return;
+   const vw=window.visualViewport?.width||window.innerWidth||480;
+   const vh=window.visualViewport?.height||window.innerHeight||800;
+   const maxWidth=Math.min(480,Math.floor(vw*.94));
+   const minWidth=Math.min(220,maxWidth);
+   const idealWidth=Math.round(vh*.59*img.naturalWidth/img.naturalHeight);
+   const width=Math.max(minWidth,Math.min(maxWidth,idealWidth));
+   recommendationDialog.style.setProperty('--recommend-width',width+'px');
+   recommendationDialog.classList.add('recommend-has-art');
+ }
+ function resetRecommendationArt(){
+   recommendationDialog.style.removeProperty('--recommend-width');
+   recommendationDialog.classList.remove('recommend-has-art');
+ }
+ window.addEventListener('resize',()=>{if(recommendationDialog.open)fitRecommendationArt();},{passive:true});
  let recommendationAuthReady=false,recommendationUser=null,recommendationCurrent=null;
  const recommendationCheck=new URLSearchParams(location.search).get('recommend')==='check';
  const recommendationIntroPreview=new URLSearchParams(location.search).get('intro')==='preview';
@@ -2729,7 +2753,12 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
    try{
      const img=recommendationDialog.querySelector('.recommend-art');
      const imageURL=couponImage(cfg.image||s.poster);
-     img.hidden=!imageURL;img.onerror=()=>{img.hidden=true;};if(imageURL)img.src=imageURL;else img.removeAttribute('src');
+     resetRecommendationArt();
+     img.hidden=true;
+     img.onload=()=>{img.hidden=false;fitRecommendationArt();};
+     img.onerror=()=>{img.hidden=true;resetRecommendationArt();};
+     if(imageURL){img.src=imageURL;if(img.complete&&img.naturalWidth){img.hidden=false;fitRecommendationArt();}}
+     else img.removeAttribute('src');
      recommendationDialog.querySelector('.recommend-title').textContent=cfg.title||s.title;
      recommendationDialog.querySelector('.recommend-episode').textContent=(cfg.title?s.title+' · ':'')+ep.title+(s.isUncut||ep.isUncut?' · UNCUT':'');
      const desc=recommendationDialog.querySelector('.recommend-description');
@@ -2738,6 +2767,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
      recommendationDialog.querySelector('input').checked=false;
      recommendationCurrent={key,seriesId:s.id,episodeId:ep.id};
      recommendationDialog.showModal();
+     fitRecommendationArt();
      recommendationSeen.add(key);
      if(recommendationCheck){recommendationShownInCheck=true;recommendationStatus('ป้ายแสดงสำเร็จแล้ว — โหมดทดสอบไม่นับความถี่');}
      else if(cfg.frequency==='once')recWrite(key,'seen');else if(cfg.frequency!=='entry')recWrite(key,thaiDay());
