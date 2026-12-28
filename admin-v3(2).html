@@ -42,7 +42,7 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    #appearance-form [hidden]{display:none!important}
+    #appearance-form [hidden],#adm-new-category-fields[hidden],.edit-category-fields[hidden],#recommend-form [hidden],#admin-panel-container button[hidden]{display:none!important}
   </style>
 </head>
 <body class="min-h-screen text-gray-100 font-sans antialiased pb-16">
@@ -72,8 +72,10 @@
         <i class="fa-solid fa-receipt mr-1.5"></i>ตรวจเช็กสลิป (<span id="pending-slips-count">0</span>)
       </button>
       <button type="button" onclick="adminApp.setTab('series')" id="tab-series" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
-        <i class="fa-solid fa-video mr-1.5"></i>ลงคลิป / ปกเรื่อง & UNCUT
+        <i class="fa-solid fa-video mr-1.5"></i>ลงคลิป / ปกเรื่อง
       </button>
+      <button type="button" onclick="adminApp.setTab('uncut')" id="tab-uncut" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 border border-white/10 whitespace-nowrap"><i class="fa-solid fa-fire mr-1.5"></i>ฉากอันคัทพิเศษ</button>
+      <button type="button" onclick="adminApp.setTab('recommend')" id="tab-recommend" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 border border-white/10 whitespace-nowrap"><i class="fa-solid fa-bullhorn mr-1.5"></i>ป้ายแนะนำคลิป</button>
       <button type="button" onclick="adminApp.setTab('analytics')" id="tab-analytics" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-luxury-surface text-gray-300 hover:text-white border border-white/10 whitespace-nowrap">
         <i class="fa-solid fa-chart-simple mr-1.5"></i>สถิติการรับชม
       </button>
@@ -193,6 +195,9 @@
         return Date.now() < Number(user.vipExpiresAt);
       }
 
+      const isUncutCategory = name => /อันคัท|\buncut\b/i.test(String(name||''));
+      const onlyUncut = s => !!s.isUncut || ((s.episodes||[]).length>0 && (s.episodes||[]).every(e=>e.isUncut));
+      const hasUncut = s => !!s.isUncut || (s.episodes||[]).some(e=>e.isUncut);
       class AdminPortal {
         constructor() {
           this.state = loadState();
@@ -228,7 +233,8 @@
 
         setTab(tabKey) {
           this.tab = tabKey;
-          const keys = ["slips", "series", "analytics", "commentAlerts", "categories", "plans", "coupons", "settings", "home", "appearance", "members"];
+          if(tabKey==="series"||tabKey==="uncut") this.seriesFilter=tabKey==="uncut"?"uncut":"all";
+          const keys = ["slips", "series", "uncut", "recommend", "analytics", "commentAlerts", "categories", "plans", "coupons", "settings", "home", "appearance", "members"];
           keys.forEach((k) => {
             const btn = document.getElementById("tab-" + k);
             if (!btn) return;
@@ -535,7 +541,7 @@ target.episodes.push({
         mountHomeShowcase(container) {
           if(!this.homeCatalogReady){container.innerHTML='<p class="text-sm text-gray-300">กำลังโหลดซีรีส์จากระบบกลาง...</p>';return;}
           const cfg=this.state.settings?.homeShowcase||{}, esc=v=>this.escapeHTML(v);
-          const series=this.state.series||[], catRows=Array.isArray(cfg.categoryRows)?cfg.categoryRows:[];
+          const series=(this.state.series||[]).filter(s=>!onlyUncut(s)), catRows=Array.isArray(cfg.categoryRows)?cfg.categoryRows:[];
           const inputClass='w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-sm text-white';
           const moveClass='px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-xs text-white';
           const defaultSeconds=Math.min(30,Math.max(3,Number(cfg.seconds)||5));
@@ -610,7 +616,7 @@ target.episodes.push({
           (Array.isArray(cfg.slides)?cfg.slides:[]).forEach(row=>{const s=series.find(x=>String(x.id)===String(row?.seriesId));if(s&&!initialSeen.has(s.id)){initialSeen.add(s.id);addSlide(s,row.image||'');}});
           add.onclick=()=>{const s=series.find(x=>String(x.id)===dropdown.value);if(s){addSlide(s);updateOptions();dirty();}};
           updateOptions();
-          const catRecords=(this.state.categoryRecords||[]).map(c=>({id:String(c.id??c.name),name:c.name}));
+          const catRecords=(this.state.categoryRecords||[]).filter(c=>!isUncutCategory(c.name)).map(c=>({id:String(c.id??c.name),name:c.name}));
           catRecords.push({id:'__uncategorized',name:'ไม่จัดหมวดหมู่'});
           const savedOrder=catRows.map(c=>String(c.id));
           catRecords.sort((a,b)=>(savedOrder.includes(a.id)?savedOrder.indexOf(a.id):savedOrder.length)-(savedOrder.includes(b.id)?savedOrder.indexOf(b.id):savedOrder.length));
@@ -697,7 +703,7 @@ target.episodes.push({
             `;
           } else if (this.tab === "categories") {
             const catCards = this.state.categories.map((cat, idx) => {
-              const count = this.state.series.filter(s => (s.categories || []).includes(cat)).length;
+              const count = this.state.series.filter(s => !onlyUncut(s)&&(s.categories || []).includes(cat)).length;
               return `<div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
                 <div class="flex items-center justify-between gap-2"><span class="text-sm font-bold text-white break-all"><i class="fa-solid fa-tag text-luxury-pink mr-2"></i>${this.escapeHTML(cat)}</span><span class="text-xs text-gray-400 shrink-0">${count} เรื่อง</span></div>
                 <div class="flex flex-wrap gap-2">
@@ -748,29 +754,30 @@ target.episodes.push({
               ${st.multiPlanCheckoutReady === true ? '' : '<p class="text-xs leading-relaxed rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-amber-200">ระบบตรวจสลิปเดิมรองรับรายเดือนเท่านั้น ต้องอัปเดตและทดสอบ Edge Function verify-slip ก่อนจึงเปิดขายรายวัน/รายสัปดาห์ได้ ปัจจุบันรายเดือนยังใช้งานตามเดิม</p>'}
               <button type="button" onclick="adminApp.savePlans()" class="gold-pink-gradient text-black font-bold text-sm px-5 py-3 rounded-xl">บันทึกแพ็กเกจ</button>
             </div>`;
-          } else if (this.tab === "series") {
-            const catOpts = this.state.categories.map(c => `<label class="flex items-center gap-2 text-xs text-gray-200 bg-black/30 rounded-lg p-2 border border-white/10"><input type="checkbox" name="new-series-category" value="${this.escapeHTML(c)}">${this.escapeHTML(c)}</label>`).join("");
+          } else if (this.tab === "recommend") {
+            this.mountRecommendation(container);
+          } else if (this.tab === "series" || this.tab === "uncut") {
+            const uncutMode = this.tab === "uncut";
+            const catOpts = this.state.categories.filter(c=>!isUncutCategory(c)).map(c => `<label class="flex items-center gap-2 text-xs text-gray-200 bg-black/30 rounded-lg p-2 border border-white/10"><input type="checkbox" name="new-series-category" value="${this.escapeHTML(c)}">${this.escapeHTML(c)}</label>`).join("");
 
             const seriesOpts = this.state.series
-              .map((s) => `<option value="${s.id}">${this.escapeHTML(s.title)}</option>`)
+              .filter(s=>uncutMode||!onlyUncut(s)).map((s) => `<option value="${s.id}">${this.escapeHTML(s.title)}${onlyUncut(s)?" (UNCUT)":""}</option>`)
               .join("");
 
             const defaultSeriesCover = "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80";
 
-            const filteredSeries = this.seriesFilter === "uncut"
-              ? this.state.series.filter((s) => s.isUncut || (s.episodes || []).some((e) => e.isUncut))
-              : this.state.series;
+            const filteredSeries = this.state.series.filter(s=>uncutMode?hasUncut(s):!onlyUncut(s));
 
             const listHtml = filteredSeries
               .map((s) => {
                 const coverSrc = s.poster || defaultSeriesCover;
-                const epsHtml = (s.episodes || [])
+                const epsHtml = (s.episodes || []).filter(e=>uncutMode?(s.isUncut||e.isUncut):!e.isUncut)
                   .map(
                     (ep) => `
                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-black/30 px-3 py-2 rounded-lg border border-white/5">
-                      <span class="text-gray-200 truncate">${this.escapeHTML(ep.title)} ${ep.isUncut ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-luxury-pink/20 text-luxury-pink font-bold text-[10px]">🔥 UNCUT</span>' : ""}</span>
+                      <span class="text-gray-200 truncate">${this.escapeHTML(ep.title)} ${(s.isUncut||ep.isUncut) ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-luxury-pink/20 text-luxury-pink font-bold text-[10px]">🔥 UNCUT</span>' : ""}</span>
                       <div class="flex items-center gap-2">
-                        <button type="button" onclick="adminApp.toggleEpisodeUncut('${s.id}', '${ep.id}')" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] text-luxury-gold">
+                        <button type="button" ${s.isUncut?"hidden":""} onclick="adminApp.toggleEpisodeUncut('${s.id}', '${ep.id}')" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] text-luxury-gold">
                           ${ep.isUncut ? "ตั้งเป็นตอนปกติ" : "แยกเป็น UNCUT"}
                         </button>
                         <button type="button" onclick="adminApp.deleteEpisode('${s.id}', '${ep.id}')" class="text-red-400 hover:text-red-300 text-[11px] px-1">ลบตอน</button>
@@ -786,7 +793,7 @@ target.episodes.push({
                         <img src="${this.escapeHTML(coverSrc)}" alt="${this.escapeHTML(s.title)}" class="w-14 h-20 rounded-lg object-cover border border-white/15 bg-black flex-shrink-0" />
                         <div>
                           <div class="font-bold text-white text-sm">${this.escapeHTML(s.title)}</div>
-                          <div class="text-xs text-gray-400 mt-0.5">หมวด: ${this.escapeHTML((s.categories || []).join(" · ") || "ไม่จัดหมวดหมู่")} ${s.isUncut ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-luxury-pink/20 text-luxury-pink text-[10px] font-bold">UNCUT</span>' : ""}</div>
+                          <div class="text-xs text-gray-400 mt-0.5">${uncutMode?"โซนฉากอันคัทพิเศษ":"หมวด: "+this.escapeHTML((s.categories || []).filter(c=>!isUncutCategory(c)).join(" · ") || "ไม่จัดหมวดหมู่")} ${s.isUncut ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-luxury-pink/20 text-luxury-pink text-[10px] font-bold">UNCUT</span>' : ""}</div>
                           <label class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] text-luxury-pink cursor-pointer">
                             <i class="fa-solid fa-camera"></i>
                             <span>เปลี่ยนรูปปกเรื่อง</span>
@@ -794,7 +801,7 @@ target.episodes.push({
                           </label>
                         </div>
                       </div>
-                      <button type="button" onclick="adminApp.editSeries('${s.id}')" class="px-3 py-1.5 text-xs text-luxury-pink">แก้ไขข้อมูล / หมวดหมู่</button><button type="button" onclick="adminApp.deleteSeries('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-red-600/75 hover:bg-red-500 text-white text-xs">ลบเรื่อง</button>
+                      <button type="button" onclick="adminApp.editSeries('${s.id}')" class="px-3 py-1.5 text-xs text-luxury-pink">แก้ไขข้อมูล / โซน</button><button type="button" ${uncutMode&&!onlyUncut(s)?"hidden":""} onclick="adminApp.deleteSeries('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-red-600/75 hover:bg-red-500 text-white text-xs">ลบเรื่อง</button>
                     </div>
                     <div class="space-y-1.5">${epsHtml || '<div class="text-xs text-gray-500">ยังไม่มีตอนในเรื่องนี้</div>'}</div>
                   </div>`;
@@ -804,9 +811,9 @@ target.episodes.push({
             container.innerHTML = `
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
-                  <h3 class="text-sm font-bold text-luxury-pink">เพิ่มซีรีส์เรื่องใหม่ & แนบรูปปกเรื่อง</h3>
+                  <h3 class="text-sm font-bold text-luxury-pink">${uncutMode?"เพิ่มเรื่องในโซน UNCUT (ไม่ต้องเลือกหมวด)":"เพิ่มซีรีส์เรื่องใหม่ & แนบรูปปกเรื่อง"}</h3>
                   <input id="adm-new-series-title" type="text" placeholder="ชื่อเรื่องซีรีส์" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
-                  <div><label class="block text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</label><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${catOpts || '<p class="text-xs text-gray-400">ยังไม่มีหมวดหมู่ สามารถเพิ่มในเมนูจัดการหมวดหมู่</p>'}</div></div>
+                  <div id="adm-new-category-fields" ${uncutMode?"hidden":""}><label class="block text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</label><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${catOpts || '<p class="text-xs text-gray-400">ยังไม่มีหมวดหมู่ สามารถเพิ่มในเมนูจัดการหมวดหมู่</p>'}</div></div>
 
                   <!-- Series Cover Attach + Preview -->
                   <div class="p-3 rounded-xl bg-black/30 border border-white/10 flex items-center gap-3">
@@ -824,32 +831,28 @@ target.episodes.push({
                     <p class="mt-1 text-[11px] text-gray-400">แสดงใต้คลิปทุกตอนของเรื่องนี้ กรอกเพียงครั้งเดียว</p>
                   </div>
                   <label class="flex items-center gap-2 text-xs text-luxury-gold font-semibold">
-                    <input id="adm-new-series-uncut" type="checkbox" /> จัดอยู่ในโซนฉากอันคัท (UNCUT)
+                    <input id="adm-new-series-uncut" type="checkbox" ${uncutMode?"checked disabled":""} onchange="document.getElementById('adm-new-category-fields').hidden=this.checked;document.querySelectorAll('[name=new-series-category]').forEach(el=>{el.disabled=this.checked;if(this.checked)el.checked=false;})" /> จัดอยู่ในโซนฉากอันคัท (UNCUT) — ไม่ต้องเลือกหมวด
                   </label>
                   <button type="button" onclick="adminApp.createSeries()" class="w-full py-2.5 rounded-xl gold-pink-gradient text-black font-bold text-xs">บันทึกซีรีส์ใหม่</button>
                 </div>
 
                 <div class="p-4 rounded-xl bg-luxury-surface border border-white/10 space-y-3">
-                  <h3 class="text-sm font-bold text-luxury-gold">ลงคลิป / ตอนใหม่ (เลือกว่าเป็น UNCUT ได้)</h3>
+                  <h3 class="text-sm font-bold text-luxury-gold">${uncutMode?"ลงคลิป UNCUT ใหม่":"ลงคลิป / ตอนใหม่"}</h3>
                   <select id="adm-ep-series-select" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white">${seriesOpts || '<option value="">ยังไม่มีซีรีส์</option>'}</select>
                   <input id="adm-ep-title-input" type="text" placeholder="ชื่อตอน เช่น ตอนที่ 3 (UNCUT)" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
                   <p class="text-[11px] text-gray-400">เรื่องย่อจะดึงจากข้อมูลซีรีส์โดยอัตโนมัติ ไม่ต้องกรอกซ้ำในแต่ละตอน</p>
                   <input id="adm-ep-url-input" type="text" value="" placeholder="Bunny Video ID / Embed URL หรือ Google Drive" class="w-full px-3 py-2.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white" />
                   <label class="flex items-center gap-2 text-xs text-luxury-pink font-semibold">
-                    <input id="adm-ep-uncut-check" type="checkbox" /> แยกคลิปนี้ไปอยู่โซนฉากอันคัท (UNCUT)
+                    <input id="adm-ep-uncut-check" type="checkbox" ${uncutMode?"checked disabled":""} /> แยกคลิปนี้ไปอยู่โซนฉากอันคัท (UNCUT)
                   </label>
                   <button type="button" onclick="adminApp.createEpisode()" class="w-full py-2.5 rounded-xl bg-luxury-gold text-black font-bold text-xs">อัปโหลดตอนใหม่</button>
                 </div>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-                <span class="text-sm font-bold text-white">รายการซีรีส์และตอนทั้งหมด</span>
-                <div class="flex gap-2">
-                  <button type="button" onclick="adminApp.setSeriesFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${this.seriesFilter === 'all' ? 'gold-pink-gradient text-black' : 'bg-luxury-surface text-gray-300'}">ทั้งหมด (${this.state.series.length})</button>
-                  <button type="button" onclick="adminApp.setSeriesFilter('uncut')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${this.seriesFilter === 'uncut' ? 'gold-pink-gradient text-black' : 'bg-luxury-surface text-luxury-gold'}">เฉพาะที่มี UNCUT</button>
-                </div>
+                <span class="text-sm font-bold text-white">${uncutMode?"รายการฉากอันคัทพิเศษ":"รายการซีรีส์และตอนปกติ"} (${filteredSeries.length} เรื่อง)</span>
+                <button type="button" onclick="adminApp.setTab('${uncutMode?"series":"uncut"}')" class="px-3 py-1.5 rounded-lg bg-luxury-surface text-luxury-pink text-xs">${uncutMode?"ไปซีรีส์ปกติ":"ไปโซน UNCUT"}</button>
               </div>
-
               <div class="space-y-3">${listHtml || '<div class="text-xs text-gray-400 text-center py-4">ยังไม่มีรายการในตัวกรองนี้</div>'}</div>
             `;
           } else if (this.tab === "members") {
@@ -1286,6 +1289,7 @@ if (!app || !client) {
           app.state.settings.multiPlanCheckoutReady = settingsRes.data.data.multiPlanCheckoutReady === true;
           app.state.settings.membershipOptions = settingsRes.data.data.membershipOptions || {};
           app.state.settings.homeShowcase = settingsRes.data.data.homeShowcase || {};
+          app.state.settings.clipRecommendation = settingsRes.data.data.clipRecommendation || {};
         }
         if (Array.isArray(catsRes.data)) {
           app.state.categories = catsRes.data.map((c) => c.name);
@@ -1342,7 +1346,7 @@ if (!app || !client) {
 
         persistAdminState(app.state);
         app.homeCatalogReady=true;
-        if(!((app.tab==="appearance" && document.getElementById("appearance-form")?.dataset.dirty==="true")||(app.tab==="home" && document.getElementById("home-showcase-form")?.dataset.dirty==="true")))app.render();
+        if(!((app.tab==="appearance" && document.getElementById("appearance-form")?.dataset.dirty==="true")||(app.tab==="home" && document.getElementById("home-showcase-form")?.dataset.dirty==="true")||(app.tab==="recommend" && document.getElementById("recommend-form")?.dataset.dirty==="true")))app.render();
       } catch (err) {
         console.error("โหลดข้อมูลจาก Supabase ไม่สำเร็จ:", err);
         app.toast("โหลดข้อมูล Supabase บางส่วนไม่สำเร็จ ดูรายละเอียดใน Console", "error");
@@ -1378,6 +1382,103 @@ if (!app || !client) {
         }
       }
     });
+
+
+    // Entry recommendation is a separate nested setting; no schema changes.
+    let savingRecommendation=false;
+    app.mountRecommendation=function(container){
+      if(!app.homeCatalogReady){container.innerHTML='<p class="text-sm text-gray-300">กำลังโหลดข้อมูลจากระบบกลาง...</p>';return;}
+      const cfg=app.state.settings.clipRecommendation||{}, esc=v=>app.escapeHTML(v), series=app.state.series;
+      const input='w-full mt-1 px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-sm text-white';
+      const bangkokInput=v=>{const ms=Date.parse(v||'');return Number.isFinite(ms)?new Date(ms+7*3600000).toISOString().slice(0,16):'';};
+      const opts=(values,value)=>values.map(([key,label])=>`<option value="${esc(key)}" ${key===value?'selected':''}>${esc(label)}</option>`).join('');
+      container.innerHTML=`<form id="recommend-form" class="space-y-4">
+        <h2 class="text-base font-bold text-luxury-pink border-b border-white/10 pb-3">ป้ายแนะนำคลิปตอนเข้าเว็บไซต์</h2>
+        <fieldset class="space-y-4">
+          <label class="flex items-center gap-2 text-sm font-semibold"><input name="enabled" type="checkbox" ${cfg.enabled===true?'checked':''}> เปิดป้ายแนะนำคลิป</label>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <label class="block text-xs text-gray-300">เลือกซีรีส์หรือเรื่อง UNCUT<select name="seriesId" class="${input}"><option value="">เลือกเรื่อง</option>${series.map(s=>`<option value="${esc(s.id)}" ${s.id===cfg.seriesId?'selected':''}>${esc(s.title)}${s.isUncut?' (UNCUT)':''}</option>`).join('')}</select></label>
+            <label class="block text-xs text-gray-300">เลือกคลิปที่ต้องการแนะนำ<select name="episodeId" class="${input}"></select></label>
+          </div>
+          <label class="block text-xs text-gray-300">หัวข้อป้าย (ไม่กรอก = ใช้ชื่อเรื่อง)<input name="title" maxlength="120" value="${esc(cfg.title)}" placeholder="เช่น ตอนใหม่มาแล้ว!" class="${input}"></label>
+          <label class="block text-xs text-gray-300">คำอธิบายป้าย<textarea name="description" maxlength="500" rows="3" placeholder="ข้อความแนะนำคลิป" class="${input}">${esc(cfg.description)}</textarea></label>
+          <label class="block text-xs text-gray-300">ข้อความบนปุ่ม<input name="buttonText" maxlength="35" value="${esc(cfg.buttonText||'รับชมเลย')}" class="${input}"></label>
+          <div class="p-3 rounded-xl border border-white/10 bg-black/20 space-y-2">
+            <p class="text-xs font-semibold">รูปป้ายแนะนำ (JPG, PNG, WebP ไม่เกิน 8 MB)</p>
+            <img id="recommend-preview" alt="ตัวอย่างป้าย" class="block max-h-64 w-full object-contain rounded-lg bg-black/30" hidden>
+            <input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" class="block max-w-full text-xs">
+            <label class="block text-xs text-gray-300">หรือ URL รูปภาพ HTTPS<input name="image" value="${esc(cfg.image)}" placeholder="ใช้รูปปกเดิมหากเว้นว่าง" class="${input}"></label>
+            <button id="recommend-reset-image" type="button" class="text-xs underline text-luxury-pink">ใช้ปกซีรีส์เดิม</button>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block text-xs text-gray-300">เริ่มแสดง (เวลาไทย)<input name="startsAt" type="datetime-local" value="${bangkokInput(cfg.startsAt)}" class="${input}"></label>
+            <label class="block text-xs text-gray-300">สิ้นสุด (เวลาไทย)<input name="endsAt" type="datetime-local" value="${bangkokInput(cfg.endsAt)}" class="${input}"></label>
+            <label class="block text-xs text-gray-300">ความถี่<select name="frequency" class="${input}">${opts([['daily','วันละครั้ง'],['entry','ครั้งหนึ่งทุกครั้งที่เปิดเว็บ'],['once','ครั้งเดียวต่อเบราว์เซอร์']],cfg.frequency||'daily')}</select></label>
+            <label class="block text-xs text-gray-300">กลุ่มผู้ชม<select name="audience" class="${input}">${opts([['all','ทุกคน'],['members','สมาชิกที่เข้าสู่ระบบ'],['guests','ผู้ที่ยังไม่ได้เข้าสู่ระบบ']],cfg.audience||'all')}</select></label>
+          </div>
+          <p class="text-xs text-gray-400">ไม่กำหนดวัน = แสดงจนกว่าจะปิด • ป้ายขึ้นหลัง Intro และจะไม่ทับป้ายประกาศหรือหน้าต่างคูปอง • กดปุ่มแล้วไปยังคลิปที่เลือก โดยสิทธิ์ VIP ยังทำงานเหมือนเดิม</p>
+        </fieldset>
+        <p id="recommend-status" class="text-xs text-gray-300" role="status"></p>
+        <button type="submit" class="gold-pink-gradient text-black font-bold text-sm px-5 py-3 rounded-xl">บันทึกป้ายแนะนำ</button>
+      </form>`;
+      const form=container.querySelector('#recommend-form'), fields=form.elements;
+      const preview=form.querySelector('#recommend-preview');
+      let blob='';
+      function syncImage(){
+        if(blob){URL.revokeObjectURL(blob);blob='';}
+        const file=fields.imageFile.files[0],s=series.find(s=>s.id===fields.seriesId.value);
+        const url=file?(blob=URL.createObjectURL(file)):fields.image.value.trim()||s?.poster||'';
+        preview.hidden=!url;if(url)preview.src=url;else preview.removeAttribute('src');
+      }
+      function episodes(selected=''){
+        const s=series.find(s=>s.id===fields.seriesId.value);
+        fields.episodeId.innerHTML='<option value="">เลือกคลิป</option>'+((s?.episodes||[]).map(e=>`<option value="${esc(e.id)}" ${e.id===selected?'selected':''}>${esc(e.title)}${s.isUncut||e.isUncut?' (UNCUT)':''}</option>`).join(''));
+        syncImage();
+      }
+      fields.seriesId.onchange=()=>episodes();
+      fields.imageFile.onchange=syncImage;fields.image.oninput=syncImage;
+      form.querySelector('#recommend-reset-image').onclick=()=>{fields.image.value='';fields.imageFile.value='';syncImage();form.dataset.dirty='true';};
+      form.addEventListener('input',()=>form.dataset.dirty='true');
+      form.addEventListener('change',()=>form.dataset.dirty='true');
+      preview.onerror=()=>{preview.hidden=true;};
+      episodes(cfg.episodeId);
+      form.onsubmit=e=>{e.preventDefault();app.saveRecommendation(form);};
+    };
+    app.saveRecommendation=async function(form){
+      if(savingRecommendation||!form.isConnected)return;
+      const f=form.elements, fieldset=form.querySelector('fieldset'),button=form.querySelector('[type=submit]'),status=form.querySelector('#recommend-status');
+      const enabled=f.enabled.checked,seriesId=f.seriesId.value,episodeId=f.episodeId.value;
+      const s=app.state.series.find(s=>s.id===seriesId),ep=s?.episodes.find(e=>e.id===episodeId);
+      const start=f.startsAt.value,end=f.endsAt.value;
+      const toIso=value=>value?new Date(value+':00+07:00').toISOString():null;
+      try{
+        if(enabled&&(!s||!ep))throw Error('กรุณาเลือกเรื่องและคลิปที่จะแนะนำ');
+        const startsAt=toIso(start),endsAt=toIso(end);
+        if(startsAt&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt))throw Error('วันสิ้นสุดต้องอยู่หลังวันเริ่มต้น');
+        let image=f.image.value.trim();const file=f.imageFile.files[0];
+        if(image&&new URL(image).protocol!=='https:')throw Error('URL รูปต้องขึ้นต้นด้วย https://');
+        if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024))throw Error('รูปต้องเป็น JPG, PNG หรือ WebP ไม่เกิน 8 MB');
+        const clipRecommendation={enabled,seriesId,episodeId,title:f.title.value.trim(),description:f.description.value.trim(),buttonText:f.buttonText.value.trim()||'รับชมเลย',startsAt,endsAt,frequency:f.frequency.value,audience:f.audience.value,image,revision:crypto.randomUUID()};
+        savingRecommendation=true;fieldset.disabled=true;button.disabled=true;form.dataset.dirty='true';status.textContent='กำลังบันทึก...';
+        if(!(await checkIsAdmin()))throw Error('กรุณาเข้าสู่ระบบแอดมิน');
+        if(file){
+          const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];
+          const path='site/recommend-'+crypto.randomUUID()+'.'+ext;
+          const {error}=await client.storage.from('site-media').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+          if(error)throw error;
+          image=client.storage.from('site-media').getPublicUrl(path).data.publicUrl;
+          clipRecommendation.image=image;f.image.value=image;f.imageFile.value='';f.image.dispatchEvent(new Event('input'));
+        }
+        const {data:row,error}=await client.from('site_settings').select('data').eq('id','main').single();
+        if(error||!row?.data||typeof row.data!=='object'||Array.isArray(row.data))throw Error('อ่านข้อมูลเว็บล่าสุดไม่สำเร็จ จึงยังไม่บันทึก');
+        await saveSiteSettings({...row.data,clipRecommendation});
+        const {data:confirmed,error:verifyError}=await client.from('site_settings').select('data').eq('id','main').single();
+        if(verifyError||confirmed?.data?.clipRecommendation?.revision!==clipRecommendation.revision)throw Error('ยังยืนยันการบันทึกไม่ได้ กรุณาโหลดหน้าใหม่ตรวจสอบ');
+        app.state.settings={...app.state.settings,...confirmed.data};persistAdminState(app.state);
+        form.dataset.dirty='false';status.textContent='บันทึกสำเร็จ — เปิดเว็บในหน้าต่างใหม่เพื่อดูผล';app.toast('บันทึกป้ายแนะนำคลิปแล้ว','success');
+      }catch(error){status.textContent='บันทึกไม่สำเร็จ: '+error.message;app.toast(error.message,'error');}
+      finally{savingRecommendation=false;fieldset.disabled=false;button.disabled=false;}
+    };
 
     let savingHomeShowcase=false;
     app.saveHomeShowcase=async function(form){
@@ -1584,7 +1685,7 @@ if (!app || !client) {
     }
     function validateCategory(name, old = null) {
       if (!name || name.length > 80) throw Error('ชื่อหมวดหมู่ต้องมี 1–80 ตัวอักษร');
-      if (['ทั้งหมด','ฉากอันคัท','ไม่จัดหมวดหมู่'].includes(name) || app.state.categories.some(c => c !== old && c.toLowerCase() === name.toLowerCase())) throw Error('ชื่อหมวดหมู่ซ้ำหรือเป็นชื่อสงวน');
+      if (['ทั้งหมด','ฉากอันคัท','ไม่จัดหมวดหมู่'].includes(name) || /อันคัท|\buncut\b/i.test(name) || app.state.categories.some(c => c !== old && c.toLowerCase() === name.toLowerCase())) throw Error('ชื่อหมวดหมู่ซ้ำหรือเป็นชื่อสงวน');
     }
     app.addCustomCategory = () => { const name=val('adm-new-category-name'); return writeContent(async()=>{
       validateCategory(name);
@@ -1599,8 +1700,8 @@ if (!app || !client) {
     };
     app.createSeries = () => writeContent(async()=>{
       const title=val('adm-new-series-title'); if(!title) throw new Error('กรุณากรอกชื่อเรื่อง');
-      const categories=[...document.querySelectorAll('[name=new-series-category]:checked')].map(e=>e.value);
       const description=val('adm-new-series-desc'),is_uncut=!!document.getElementById('adm-new-series-uncut')?.checked;
+      const categories=is_uncut?[]:[...document.querySelectorAll('[name=new-series-category]:checked')].map(e=>e.value);
       const poster=await window.uploadAdminImage(val('adm-new-series-poster'),`series/${crypto.randomUUID()}.jpg`);
       const {error}=await client.from('series').insert({id:crypto.randomUUID(),title,category:categories[0]||null,category_names:categories,poster_url:poster,description,is_uncut});if(error)throw error;
     });
@@ -1609,9 +1710,10 @@ if (!app || !client) {
       const old=document.getElementById('edit-series-dialog');if(old)old.remove();
       const d=document.createElement('dialog');d.id='edit-series-dialog';d.className='fixed inset-0 m-auto w-[94vw] max-w-lg max-h-[90dvh] overflow-auto bg-luxury-card text-white border border-luxury-pink/40 rounded-2xl p-5 backdrop:bg-black/80';
       const esc=app.escapeHTML.bind(app);
-      d.innerHTML=`<form class="space-y-4"><h2 class="font-bold text-luxury-pink">แก้ไขข้อมูลซีรีส์</h2><label class="block text-xs text-gray-300">ชื่อเรื่อง<input name="title" required value="${esc(s.title)}" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1"></label><label class="block text-xs text-gray-300">เรื่องย่อซีรีส์ (แสดงใต้คลิปทุกตอน)<textarea name="desc" rows="6" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1">${esc(s.description)}</textarea></label><div><p class="text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${app.state.categories.map(c=>`<label class="flex items-center gap-2 text-xs bg-white/5 p-2 rounded-lg"><input type="checkbox" name="category" value="${esc(c)}" ${(s.categories||[]).includes(c)?'checked':''}>${esc(c)}</label>`).join('')||'<p class="text-sm text-gray-400">ยังไม่มีหมวดหมู่</p>'}</div></div><div class="flex justify-end gap-2"><button type="button" class="cancel bg-white/10 rounded-lg px-4 py-2 text-sm">ยกเลิก</button><button type="submit" class="gold-pink-gradient rounded-lg px-4 py-2 font-bold text-black text-sm">บันทึก</button></div></form>`;
+      d.innerHTML=`<form class="space-y-4"><h2 class="font-bold text-luxury-pink">แก้ไขข้อมูลซีรีส์</h2><label class="block text-xs text-gray-300">ชื่อเรื่อง<input name="title" required value="${esc(s.title)}" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1"></label><label class="block text-xs text-gray-300">เรื่องย่อซีรีส์ (แสดงใต้คลิปทุกตอน)<textarea name="desc" rows="6" class="block w-full rounded-lg bg-black/40 border border-white/15 p-2 mt-1">${esc(s.description)}</textarea></label><label class="flex gap-2 items-center text-sm text-luxury-pink"><input name="uncut" type="checkbox" ${s.isUncut?"checked":""}> จัดเรื่องทั้งหมดไว้ในโซน UNCUT</label><div class="edit-category-fields" ${s.isUncut?"hidden":""}><p class="text-xs text-gray-300 mb-2">หมวดหมู่ (เลือกได้หลายหมวด)</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${app.state.categories.filter(c=>!/อันคัท|\buncut\b/i.test(c)).map(c=>`<label class="flex items-center gap-2 text-xs bg-white/5 p-2 rounded-lg"><input type="checkbox" name="category" value="${esc(c)}" ${(s.categories||[]).includes(c)?'checked':''}>${esc(c)}</label>`).join('')||'<p class="text-sm text-gray-400">ยังไม่มีหมวดหมู่</p>'}</div></div><div class="flex justify-end gap-2"><button type="button" class="cancel bg-white/10 rounded-lg px-4 py-2 text-sm">ยกเลิก</button><button type="submit" class="gold-pink-gradient rounded-lg px-4 py-2 font-bold text-black text-sm">บันทึก</button></div></form>`;
+      d.querySelector('[name=uncut]').onchange=e=>{d.querySelector('.edit-category-fields').hidden=e.target.checked;};
       d.querySelector('.cancel').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());
-      d.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const title=String(f.get('title')).trim();if(!title)return;const categories=f.getAll('category');const description=String(f.get('desc')).trim();d.close();return writeContent(async()=>{const {error}=await client.from('series').update({title,description,category:categories[0]||null,category_names:categories}).eq('id',id).select('id').single();if(error)throw error;});};
+      d.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const title=String(f.get('title')).trim();if(!title)return;const is_uncut=f.has('uncut');const categories=is_uncut?[]:f.getAll('category');const description=String(f.get('desc')).trim();d.close();return writeContent(async()=>{const {error}=await client.from('series').update({title,description,category:categories[0]||null,category_names:categories,is_uncut}).eq('id',id).select('id').single();if(error)throw error;});};
       document.body.append(d);d.showModal();
     };
     app.deleteSeries = id => {if(!confirm('ลบเรื่องนี้?'))return;return writeContent(async()=>{const {error}=await client.from('series').delete().eq('id',id).select('id').single();if(error)throw error;});};
@@ -1629,7 +1731,7 @@ if (!app || !client) {
         else {const match=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);const fileId=match?.[1]||u.searchParams.get('id');if(u.protocol!=='https:'||u.hostname!=='drive.google.com'||!fileId||!/^[A-Za-z0-9_-]+$/.test(fileId))throw new Error('กรุณาใช้ Bunny Video ID, Embed URL หรือ Google Drive');videoUrl='https://drive.google.com/file/d/'+fileId+'/preview';}
       }
       const eps=app.state.series.find(s=>s.id===seriesId)?.episodes||[];const num=Math.max(0,...eps.map(e=>Number(e.num)||0))+1;
-      const {error}=await client.from('episodes').insert({id:crypto.randomUUID(),series_id:seriesId,ep_number:num,title,description:desc,video_url:videoUrl,is_uncut:!!document.getElementById('adm-ep-uncut-check')?.checked});if(error)throw error;
+      const {error}=await client.from('episodes').insert({id:crypto.randomUUID(),series_id:seriesId,ep_number:num,title,description:desc,video_url:videoUrl,is_uncut:app.tab==='uncut'||!!app.state.series.find(s=>s.id===seriesId)?.isUncut||!!document.getElementById('adm-ep-uncut-check')?.checked});if(error)throw error;
     });
     const origToggleEpisodeUncut = app.toggleEpisodeUncut.bind(app);
     app.toggleEpisodeUncut = async function (seriesId, episodeId) {
