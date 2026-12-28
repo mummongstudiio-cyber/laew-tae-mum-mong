@@ -2251,7 +2251,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
     if (!app || !catalog) return;
 
     const defaults = app.state.settings || {};
-    app.state.settings = { ...defaults, ...(catalog.settings || {}), homeShowcase: catalog.settings?.homeShowcase || {}, membershipOptions: catalog.settings?.membershipOptions || {}, multiPlanCheckoutReady: catalog.settings?.multiPlanCheckoutReady === true };
+    app.state.settings = { ...defaults, ...(catalog.settings || {}), homeShowcase: catalog.settings?.homeShowcase || {}, clipRecommendation: catalog.settings?.clipRecommendation || {}, membershipOptions: catalog.settings?.membershipOptions || {}, multiPlanCheckoutReady: catalog.settings?.multiPlanCheckoutReady === true };
     app.state.categoryRecords = catalog.categories;
     app.state.categories = catalog.categories.length
       ? catalog.categories.map((c) => c.name)
@@ -2661,13 +2661,28 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 
 
  const recommendationDialog=$('recommend-popup'), recommendationSeen=new Set();
- let recommendationReady=false,recommendationAuthReady=false,recommendationUser=null,recommendationCurrent=null;
+ let recommendationAuthReady=false,recommendationUser=null,recommendationCurrent=null;
+ const recommendationCheck=new URLSearchParams(location.search).get('recommend')==='check';
+ const recommendationIntroPreview=new URLSearchParams(location.search).get('intro')==='preview';
+ let recommendationDiagnostic=null, recommendationShownInCheck=false;
+ // Diagnostic mode is read-only, and does not mark the banner as seen.
+ function recommendationStatus(message){
+   if(!recommendationCheck)return;
+   if(!recommendationDiagnostic){
+     recommendationDiagnostic=document.createElement('aside');
+     recommendationDiagnostic.id='recommend-diagnostic';
+     recommendationDiagnostic.setAttribute('role','status');
+     recommendationDiagnostic.style.cssText='position:fixed;bottom:76px;left:12px;right:12px;z-index:90;width:auto;max-width:640px;margin:auto;padding:14px 16px;background:#fff1f9;color:#462447;border:1px solid #ba86c7;border-radius:12px;box-shadow:0 4px 22px #39234140;font-size:14px;line-height:1.5';
+     document.body.append(recommendationDiagnostic);
+   }
+   recommendationDiagnostic.textContent='ตรวจป้ายแนะนำ: '+message;
+ }
  const thaiDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
  const recRead=key=>{try{return localStorage.getItem(key);}catch{return null;}};
  const recWrite=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
  function recommendationClose(){
    if(!recommendationDialog.open)return;
-   if(recommendationCurrent&&recommendationDialog.querySelector('input').checked)recWrite(recommendationCurrent.key+':skip',thaiDay());
+   if(!recommendationCheck&&recommendationCurrent&&recommendationDialog.querySelector('input').checked)recWrite(recommendationCurrent.key+':skip',thaiDay());
    recommendationDialog.close();recommendationCurrent=null;
  }
  recommendationDialog.querySelector('.recommend-close').onclick=recommendationClose;
@@ -2675,38 +2690,66 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  recommendationDialog.querySelector('.recommend-cta').onclick=()=>{
    const current=recommendationCurrent;if(!current)return;
    recommendationClose();
-   const s=app.state.series.find(s=>s.id===current.seriesId);
-   if(s?.episodes.some(e=>e.id===current.episodeId))app.openSeriesWatch(current.seriesId,current.episodeId);
+   const s=app.state.series.find(s=>String(s.id)===String(current.seriesId));
+   const ep=s?.episodes?.find(e=>String(e.id)===String(current.episodeId));
+   if(s&&ep)app.openSeriesWatch(s.id,ep.id);
  };
  function recommendationTick(){
-   if(!recommendationReady||!recommendationAuthReady||document.hidden||new URLSearchParams(location.search).get('intro')==='preview')return;
-   const cfg=app.state.settings.clipRecommendation||{}, now=Date.now();
-   const s=app.state.series.find(s=>s.id===cfg.seriesId), ep=s?.episodes.find(e=>e.id===cfg.episodeId);
-   const active=cfg.enabled===true&&s&&ep&&(!cfg.startsAt||now>=Date.parse(cfg.startsAt))&&(!cfg.endsAt||now<Date.parse(cfg.endsAt))&&
-     (cfg.audience==='members'?!!recommendationUser:cfg.audience==='guests'?!recommendationUser:true);
+   // Fresh catalogue data, not the Intro callback or a cached login event, controls readiness.
+   if(recommendationIntroPreview||document.hidden)return;
+   if(!app.catalogReceived){recommendationStatus('กำลังรอข้อมูลเว็บไซต์จาก Supabase');return;}
+   const cfg=app.state.settings?.clipRecommendation||{};
+   const now=Date.now(), start=cfg.startsAt?Date.parse(cfg.startsAt):null, end=cfg.endsAt?Date.parse(cfg.endsAt):null;
+   const s=(app.state.series||[]).find(s=>String(s.id)===String(cfg.seriesId));
+   const ep=s?.episodes?.find(e=>String(e.id)===String(cfg.episodeId));
    const key='ltmm:clip-recommend:'+String(cfg.revision||cfg.seriesId+':'+cfg.episodeId);
+   let reason='';
+   if(!Object.keys(cfg).length)reason='ยังไม่พบการตั้งค่าป้ายที่บันทึกในข้อมูลสาธารณะของเว็บไซต์';
+   else if(cfg.enabled!==true)reason='ป้ายยังปิดอยู่';
+   else if(!s||!ep)reason='ไม่พบเรื่องหรือตอนที่เลือกในรายการคลิป';
+   else if((start!==null&&!Number.isFinite(start))||(end!==null&&!Number.isFinite(end)))reason='รูปแบบเวลาที่บันทึกไม่ถูกต้อง';
+   else if(start!==null&&now<start)reason='ยังไม่ถึงเวลาเริ่มแสดง';
+   else if(end!==null&&now>=end)reason='เลยเวลาสิ้นสุดแล้ว';
+   // All visitors never have to wait for the Auth session event.
+   else if(['members','guests'].includes(cfg.audience)&&!recommendationAuthReady)reason='กำลังตรวจสถานะการเข้าสู่ระบบ';
+   else if(cfg.audience==='members'&&!recommendationUser)reason='ป้ายแสดงเฉพาะสมาชิกที่เข้าสู่ระบบ';
+   else if(cfg.audience==='guests'&&recommendationUser)reason='ป้ายแสดงเฉพาะผู้ที่ยังไม่ได้เข้าสู่ระบบ';
    if(recommendationDialog.open){
-     if(!active||recommendationCurrent?.key!==key||app.activeView!=='home')recommendationClose();
+     if(reason||recommendationCurrent?.key!==key||app.activeView!=='home')recommendationClose();
+     else recommendationStatus('ป้ายแสดงสำเร็จแล้ว');
      return;
    }
-   if(!active||recommendationSeen.has(key)||app.activeView!=='home'||$('view-home')?.getAttribute('aria-busy')==='true')return;
-   if(recRead(key+':skip')===thaiDay()||cfg.frequency==='once'&&recRead(key)==='seen'||cfg.frequency!=='entry'&&cfg.frequency!=='once'&&recRead(key)===thaiDay())return;
-   if(window.SiteIntro?.isOpen()||document.querySelector('dialog[open]')||['auth-modal','vip-modal','security-shield-overlay'].some(id=>!$(id)?.classList.contains('hidden')))return;
-   const img=recommendationDialog.querySelector('.recommend-art');
-   const url=couponImage(cfg.image||s.poster);
-   img.hidden=!url;img.onerror=()=>{img.hidden=true;};if(url)img.src=url;else img.removeAttribute('src');
-   recommendationDialog.querySelector('.recommend-title').textContent=cfg.title||s.title;
-   recommendationDialog.querySelector('.recommend-episode').textContent=(cfg.title?s.title+' · ':'')+ep.title+(s.isUncut||ep.isUncut?' · UNCUT':'');
-   const desc=recommendationDialog.querySelector('.recommend-description');
-   desc.textContent=cfg.description||'';desc.hidden=!desc.textContent;
-   recommendationDialog.querySelector('.recommend-cta').textContent=cfg.buttonText||'รับชมเลย';
-   recommendationDialog.querySelector('input').checked=false;
-   recommendationCurrent={key,seriesId:s.id,episodeId:ep.id};
-   recommendationDialog.showModal();
-   recommendationSeen.add(key);
-   if(cfg.frequency==='once')recWrite(key,'seen');else if(cfg.frequency!=='entry')recWrite(key,thaiDay());
+   if(reason){recommendationStatus(reason);return;}
+   if(recommendationSeen.has(key)||recommendationShownInCheck){recommendationStatus('ป้ายแสดงในหน้านี้แล้ว — รีเฟรชเพื่อทดสอบซ้ำ');return;}
+   if(app.activeView!=='home'){recommendationStatus('กลับไปหน้าแรกเพื่อแสดงป้าย');return;}
+   if($('view-home')?.getAttribute('aria-busy')==='true'){recommendationStatus('กำลังโหลดหน้าแรก');return;}
+   if(!recommendationCheck&&(recRead(key+':skip')===thaiDay()||cfg.frequency==='once'&&recRead(key)==='seen'||cfg.frequency!=='entry'&&cfg.frequency!=='once'&&recRead(key)===thaiDay()))return;
+   const busyOverlay=['auth-modal','vip-modal','security-shield-overlay'].some(id=>{const el=$(id);return !!(el&&!el.hidden&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none');});
+   if(window.SiteIntro?.isOpen()||document.querySelector('dialog[open]')||busyOverlay){recommendationStatus('กำลังรอ Intro หรือหน้าต่างอื่นปิด');return;}
+   try{
+     const img=recommendationDialog.querySelector('.recommend-art');
+     const imageURL=couponImage(cfg.image||s.poster);
+     img.hidden=!imageURL;img.onerror=()=>{img.hidden=true;};if(imageURL)img.src=imageURL;else img.removeAttribute('src');
+     recommendationDialog.querySelector('.recommend-title').textContent=cfg.title||s.title;
+     recommendationDialog.querySelector('.recommend-episode').textContent=(cfg.title?s.title+' · ':'')+ep.title+(s.isUncut||ep.isUncut?' · UNCUT':'');
+     const desc=recommendationDialog.querySelector('.recommend-description');
+     desc.textContent=cfg.description||'';desc.hidden=!desc.textContent;
+     recommendationDialog.querySelector('.recommend-cta').textContent=cfg.buttonText||'รับชมเลย';
+     recommendationDialog.querySelector('input').checked=false;
+     recommendationCurrent={key,seriesId:s.id,episodeId:ep.id};
+     recommendationDialog.showModal();
+     recommendationSeen.add(key);
+     if(recommendationCheck){recommendationShownInCheck=true;recommendationStatus('ป้ายแสดงสำเร็จแล้ว — โหมดทดสอบไม่นับความถี่');}
+     else if(cfg.frequency==='once')recWrite(key,'seen');else if(cfg.frequency!=='entry')recWrite(key,thaiDay());
+   }catch(err){recommendationCurrent=null;recommendationStatus('เปิดป้ายไม่สำเร็จ: '+(err.message||String(err)));console.warn('Recommendation popup:',err);}
  }
- setInterval(recommendationTick,750);
+ // Re-evaluate after catalog, dialog closure, tab focus and periodic checks.
+ setInterval(recommendationTick,500);
+ document.addEventListener('visibilitychange',recommendationTick);
+ document.addEventListener('close',()=>setTimeout(recommendationTick,100),true);
+ window.addEventListener('focus',recommendationTick);
+ // Some clients do not emit INITIAL_SESSION promptly. Guests/members only use this fallback.
+ sb.auth.getSession().then(({data,error})=>{if(!error&&!recommendationAuthReady){recommendationAuthReady=true;recommendationUser=data?.session?.user?.id||null;recommendationTick();}}).catch(()=>{});
 
  let announcementDialog=null, announcementKey='';
  const dismissed=new Set();
@@ -2731,7 +2774,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  d.addEventListener('cancel',e=>{e.preventDefault();closeAnnouncement();});img.onerror=()=>{if(announcementDialog===d){d.close();d.remove();announcementDialog=null;}};d.append(x,img,b);document.body.append(d);announcementDialog=d;announcementKey=key;d.showModal();
  }
  updateSupport(app.state.settings);
- const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);window.SiteIntro.apply(app.state.settings);updateSupport(app.state.settings);window.SiteIntro.afterClose(()=>{showAnnouncement(app.state.settings);recommendationReady=true;});renderPlans();};
+ const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);window.SiteIntro.apply(app.state.settings);updateSupport(app.state.settings);window.SiteIntro.afterClose(()=>{try{showAnnouncement(app.state.settings);}finally{recommendationTick();}});renderPlans();};
 
  renderPlans();
  sb.auth.onAuthStateChange((event,session)=>{recommendationAuthReady=true;recommendationUser=session?.user?.id||null;if(event==='SIGNED_OUT'||(couponAccount&&session?.user?.id!==couponAccount)){profile=null;couponClear();}setTimeout(async()=>{try{await syncProfile();app.renderAll();void refreshCoupons();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
