@@ -1349,6 +1349,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
           }
 
           filterCategory(cat) {
+            if(cat==="ฉากอันคัท"){this.scrollToUncut();return;}
             this.activeCategory = cat || "ทั้งหมด";
             if (this.activeView !== "home") {
               this.navigate("home");
@@ -1595,17 +1596,18 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
           }
 
           playHeroSeries() {
-            const firstSeries = this.heroSlides?.[this.heroIndex]?.series || this.state.series[0];
+            const firstSeries = this.heroSlides?.[this.heroIndex]?.series || this.state.series.find(s=>!this.onlyUncut(s));
             if (!firstSeries) return;
-            this.openSeriesWatch(firstSeries.id, firstSeries.episodes?.[0]?.id || null);
+            this.openSeriesWatch(firstSeries.id);
           }
 
           openSeriesWatch(seriesId, episodeId = null) {
             const s = this.state.series.find((item) => item.id === seriesId);
             if (!s) return;
             this.activeSeriesId = s.id;
-            this.activeEpisodeId = episodeId || s.episodes?.[0]?.id || null;
-            this.episodeFilter = "all";
+            const chosen=s.episodes?.find(e=>e.id===episodeId);
+            this.episodeFilter=(s.isUncut||chosen?.isUncut||(!chosen&&this.onlyUncut(s)))?"uncut":"all";
+            this.activeEpisodeId=chosen?.id||(s.episodes||[]).find(e=>this.episodeFilter==="uncut"?(s.isUncut||e.isUncut):!e.isUncut)?.id||null;
             this.navigate("watch");
           }
 
@@ -1750,6 +1752,8 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             }
           }
 
+          onlyUncut(s) { return !!s.isUncut || ((s.episodes||[]).length>0 && (s.episodes||[]).every(e=>e.isUncut)); }
+          normalCategories(s) { return (s.categories||[]).filter(c=>!/อันคัท|\buncut\b/i.test(c)); }
           renderHero() {
             const st=this.state.settings||{}, cfg=st.homeShowcase||{}, $=id=>document.getElementById(id);
             const wrap=$('hero-cover-wrap'), cover=$('hero-cover-button'), img=$('hero-banner-img'), dots=$('hero-dots'), pause=$('hero-pause');
@@ -1758,7 +1762,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             const used=new Set();
             this.heroSlides=cfg.enabled===true?list.flatMap(item=>{
               const series=this.state.series.find(x=>String(x.id)===String(item?.seriesId));
-              if(!series||used.has(series.id))return [];
+              if(!series||this.onlyUncut(series)||used.has(series.id))return [];
               used.add(series.id);
               return [{series,image:String(item.image||series.poster||st.heroPoster||'')}];
             }):[];
@@ -1839,10 +1843,10 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
           renderCategories() {
             const container = document.getElementById("category-tabs-container");
             if (!container) return;
-            const customCats = [...(Array.isArray(this.state.categories) ? this.state.categories : [])];
-            if(this.state.series.some(s=>!(s.categories||[]).length))customCats.push("ไม่จัดหมวดหมู่");
-            if (!["ทั้งหมด","ฉากอันคัท",...customCats].includes(this.activeCategory)) this.activeCategory="ทั้งหมด";
-            const allTabs = ["ทั้งหมด", ...customCats, "ฉากอันคัท"];
+            const customCats = (Array.isArray(this.state.categories)?this.state.categories:[]).filter(c=>!/อันคัท|\buncut\b/i.test(c));
+            if(this.state.series.some(s=>!this.onlyUncut(s)&&!this.normalCategories(s).length))customCats.push("ไม่จัดหมวดหมู่");
+            if (!["ทั้งหมด",...customCats].includes(this.activeCategory)) this.activeCategory="ทั้งหมด";
+            const allTabs = ["ทั้งหมด", ...customCats];
 
             container.innerHTML = allTabs
               .map((cat, idx) => {
@@ -1864,7 +1868,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             const section=document.getElementById('latest-episodes-section'),grid=document.getElementById('latest-episodes-grid');
             if(!section||!grid)return;
             const now=Date.now();
-            const rows=this.state.series.flatMap(s=>(s.episodes||[]).map(ep=>({s,ep,time:Date.parse(ep.publishedAt||'')}))).filter(x=>Number.isFinite(x.time)&&x.time<=now).sort((a,b)=>b.time-a.time||Number(b.ep.num)-Number(a.ep.num)).slice(0,10);
+            const rows=this.state.series.filter(s=>!this.onlyUncut(s)).flatMap(s=>(s.episodes||[]).filter(ep=>!ep.isUncut).map(ep=>({s,ep,time:Date.parse(ep.publishedAt||'')}))).filter(x=>Number.isFinite(x.time)&&x.time<=now).sort((a,b)=>b.time-a.time||Number(b.ep.num)-Number(a.ep.num)).slice(0,10);
             section.classList.toggle('hidden',!rows.length);
             const markup=rows.map(({s,ep,time},idx)=>`<button type="button" data-latest-index="${idx}" class="text-left group overflow-hidden bg-luxury-card border border-white/10 hover:border-luxury-pink/60 rounded-2xl transition-colors">
               <div class="relative aspect-[3/4] bg-black overflow-hidden"><img loading="lazy" src="${this.escapeHTML(s.poster||'https://placehold.co/600x800/121017/F4A6B8?text=VIP+SERIES')}" alt="${this.escapeHTML(s.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
@@ -1945,12 +1949,12 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 
           getCategoryShelves() {
             const config=Array.isArray(this.state.settings?.homeShowcase?.categoryRows)?this.state.settings.homeShowcase.categoryRows:[];
-            const base=(this.state.categoryRecords||[]).map(c=>({id:String(c.id??c.name),name:c.name}));
+            const base=(this.state.categoryRecords||[]).filter(c=>!/อันคัท|\buncut\b/i.test(c.name)).map(c=>({id:String(c.id??c.name),name:c.name}));
             const rows=[...base,{id:'__uncategorized',name:'ไม่จัดหมวดหมู่'}];
             const order=config.map(c=>String(c.id));
             return rows.map((r,i)=>{
               const opts=config.find(c=>String(c.id)===r.id)||{};
-              const items=this.state.series.filter(s=>r.id==='__uncategorized'?!(s.categories||[]).length:(s.categories||[]).includes(r.name));
+              const items=this.state.series.filter(s=>!this.onlyUncut(s)&&(r.id==='__uncategorized'?!this.normalCategories(s).length:this.normalCategories(s).includes(r.name)));
               const ids=Array.isArray(opts.seriesIds)?opts.seriesIds.map(String):[];
               items.sort((a,b)=>(ids.includes(String(a.id))?ids.indexOf(String(a.id)):ids.length)-(ids.includes(String(b.id))?ids.indexOf(String(b.id)):ids.length));
               return {...r,items,visible:opts.visible!==false,aspect:opts.aspect==='wide'?'wide':'portrait',order:order.includes(r.id)?order.indexOf(r.id):order.length+i};
@@ -2001,9 +2005,6 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             if(this.activeCategory==='ทั้งหมด'){
               rows=shelves.filter(r=>r.visible&&r.items.length).map(r=>({...r,more:true}));
               total=new Set(rows.flatMap(r=>r.items.map(s=>s.id))).size;
-            }else if(this.activeCategory==='ฉากอันคัท'){
-              const items=this.state.series.filter(s=>s.isUncut||(s.episodes||[]).some(e=>e.isUncut)||(s.categories||[]).some(c=>c.includes('อันคัท')||c.includes('UNCUT')));
-              rows=items.length?[{id:'__uncut',name:'ฉากอันคัท',items}]:[];total=items.length;
             }else{
               const row=shelves.find(r=>r.name===this.activeCategory);rows=row?.items.length?[row]:[];total=row?.items.length||0;
             }
@@ -2018,7 +2019,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             if(!grid)return;
             const items=this.state.series.flatMap(s=>{
               const ep=(s.episodes||[]).find(e=>e.isUncut);
-              return s.isUncut||ep?[{...s,episodeId:ep?.id||s.episodes?.[0]?.id||null}]:[];
+              return s.isUncut||ep?[{...s,episodeId:s.isUncut?s.episodes?.[0]?.id||null:ep.id}]:[];
             });
             count.textContent='ทั้งหมด '+items.length+' เรื่อง / คลิปพิเศษ';
             this.renderShelves(grid,items.length?[{id:'uncut-showcase',name:'ซีรีส์ UNCUT',items}]:[],'ยังไม่มีคลิป UNCUT ที่แยกไว้ในขณะนี้');
@@ -2028,8 +2029,13 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             const s = this.state.series.find((item) => item.id === this.activeSeriesId) || this.state.series[0];
             if (!s) return;
             this.activeSeriesId = s.id;
-            const ep = s.episodes?.find((e) => e.id === this.activeEpisodeId) || s.episodes?.[0] || null;
-            if (ep) this.activeEpisodeId = ep.id;
+            const chosen=s.episodes?.find(e=>e.id===this.activeEpisodeId);
+            if(s.isUncut||chosen?.isUncut||(!chosen&&this.onlyUncut(s)))this.episodeFilter="uncut";
+            else if(chosen)this.episodeFilter="all";
+            const inUncut=this.episodeFilter==="uncut";
+            const zoneEpisodes=(s.episodes||[]).filter(e=>inUncut?(s.isUncut||e.isUncut):!e.isUncut);
+            const ep=zoneEpisodes.find(e=>e.id===this.activeEpisodeId)||zoneEpisodes[0]||null;
+            this.activeEpisodeId=ep?.id||null;
 
             const seriesNameEl = document.getElementById("watch-series-name");
             const epTitleEl = document.getElementById("watch-episode-title");
@@ -2046,7 +2052,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
 
             if (seriesNameEl) seriesNameEl.textContent = s.title;
             if (seriesCategoryEl) {
-              seriesCategoryEl.textContent = (s.categories || []).join(" · ");
+              seriesCategoryEl.textContent = inUncut?"ฉากอันคัทพิเศษ":this.normalCategories(s).join(" · ");
               seriesCategoryEl.classList.toggle("hidden", !seriesCategoryEl.textContent);
             }
             if (epTitleEl) epTitleEl.textContent = ep ? ep.title : "ยังไม่มีตอนในเรื่องนี้";
@@ -2055,7 +2061,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
               uncutTagEl.classList.toggle("hidden", !(ep?.isUncut || s.isUncut));
             }
             if (totalPill) {
-              totalPill.textContent = `${s.episodes?.length || 0} ตอน`;
+              totalPill.textContent = `${zoneEpisodes.length} ตอน`;
             }
 
             const vipOk = this.isVip();
@@ -2086,23 +2092,8 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
             }
 
             if (archiveList) {
-              const allEps = s.episodes || [];
-              const uncutCount = allEps.filter((item) => item.isUncut).length;
-              const visibleEps = this.episodeFilter === "uncut"
-                ? allEps.filter((item) => item.isUncut)
-                : allEps;
-
-              const filterBar = `
-                <div class="grid grid-cols-2 gap-1.5 mb-2.5 p-1 rounded-xl bg-luxury-surface border border-white/10">
-                  <button type="button" onclick="app.setEpisodeFilter('all')" class="py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
-                    this.episodeFilter === "all" ? "gold-pink-gradient text-black" : "text-gray-300 hover:text-white"
-                  }">ทั้งหมด (${allEps.length})</button>
-                  <button type="button" onclick="app.setEpisodeFilter('uncut')" class="py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
-                    this.episodeFilter === "uncut" ? "gold-pink-gradient text-black" : "text-luxury-gold hover:text-white"
-                  }"><i class="fa-solid fa-fire mr-1"></i>เฉพาะ UNCUT (${uncutCount})</button>
-                </div>
-              `;
-
+              const visibleEps=zoneEpisodes;
+              const filterBar='';
               if (!visibleEps.length) {
                 archiveList.innerHTML =
                   filterBar +
@@ -2121,7 +2112,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
                         }">
                           <div class="min-w-0">
                             <div class="text-xs font-bold truncate">${this.escapeHTML(item.title || `ตอนที่ ${idx + 1}`)}</div>
-                            <div class="text-[10px] mt-0.5 ${item.isUncut ? "text-luxury-pink font-semibold" : "text-gray-400"}">${item.isUncut ? "🔥 ฉาก UNCUT • VIP" : "ตอนปกติ • VIP"}</div>
+                            <div class="text-[10px] mt-0.5 ${inUncut ? "text-luxury-pink font-semibold" : "text-gray-400"}">${inUncut ? "🔥 ฉาก UNCUT • VIP" : "ตอนปกติ • VIP"}</div>
                           </div>
                           <i class="fa-solid ${vipOk ? "fa-circle-play text-luxury-pink" : "fa-lock text-luxury-gold"} text-sm flex-shrink-0"></i>
                         </button>`;
@@ -2295,7 +2286,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
     
     if (!app.state.series.some((s) => s.id === app.activeSeriesId)) {
       app.activeSeriesId = app.state.series[0]?.id || null;
-      app.activeEpisodeId = app.state.series[0]?.episodes?.[0]?.id || null;
+      app.activeEpisodeId = app.state.series[0]?.episodes?.find(e=>app.state.series[0].isUncut||!e.isUncut)?.id || app.state.series[0]?.episodes?.[0]?.id || null;
     } else {
       const activeSeries = app.state.series.find((s) => s.id === app.activeSeriesId);
       if (!activeSeries?.episodes?.some((ep) => ep.id === app.activeEpisodeId)) {
@@ -2405,6 +2396,33 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
     bootSharedCatalog();
   }
 </script>
+
+<style id="recommend-popup-style">
+#recommend-popup{width:min(92vw,480px);max-height:90dvh;margin:auto;padding:0;overflow:auto;border:1px solid #c597d7;border-radius:22px;background:#fff5fb;color:#472b54;box-shadow:0 16px 70px #1c092f80}
+#recommend-popup::backdrop{background:#170c28b5;backdrop-filter:blur(3px)}
+#recommend-popup .recommend-inner{padding:17px;display:flex;flex-direction:column;gap:12px;text-align:center}
+#recommend-popup .recommend-top{display:flex;align-items:center;justify-content:space-between;color:#713e88;font-size:13px;font-weight:700}
+#recommend-popup .recommend-close{border:1px solid #dfc1e6;border-radius:50%;width:34px;height:34px;flex:none;font-size:24px;line-height:1;background:#f8e6f4;color:#633b76}
+#recommend-popup .recommend-art{display:block;width:100%;max-height:48dvh;object-fit:contain;background:#efe0f6;border-radius:13px}
+#recommend-popup .recommend-title{font-size:clamp(19px,4vw,25px);font-weight:800;line-height:1.3;color:#482754;overflow-wrap:anywhere}
+#recommend-popup .recommend-episode{font-size:13px;color:#775485;overflow-wrap:anywhere}
+#recommend-popup .recommend-description{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+#recommend-popup .recommend-cta{display:block;width:100%;padding:12px 15px;border-radius:13px;background:linear-gradient(110deg,#a768c3,#e589bb);color:#fff;font-weight:800;font-size:15px}
+#recommend-popup .recommend-skip{display:flex;justify-content:center;align-items:center;gap:7px;color:#745282;font-size:12px}
+#recommend-popup [hidden]{display:none!important}
+</style>
+<dialog id="recommend-popup" aria-labelledby="recommend-heading">
+  <div class="recommend-inner">
+    <div class="recommend-top"><span>✦ คลิปแนะนำ</span><button type="button" class="recommend-close" aria-label="ปิดป้ายแนะนำ">×</button></div>
+    <img class="recommend-art" alt="ปกคลิปแนะนำ" hidden>
+    <h2 class="recommend-title" id="recommend-heading"></h2>
+    <p class="recommend-episode"></p>
+    <p class="recommend-description" hidden></p>
+    <button type="button" class="recommend-cta">รับชมเลย</button>
+    <label class="recommend-skip"><input type="checkbox"> ไม่แสดงอีกในวันนี้</label>
+  </div>
+</dialog>
+
 <script src="https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js"></script>
 <script>
 (() => {
@@ -2641,6 +2659,55 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
    }catch(e){if(token===generation)notify(e)}})();
  };
 
+
+ const recommendationDialog=$('recommend-popup'), recommendationSeen=new Set();
+ let recommendationReady=false,recommendationAuthReady=false,recommendationUser=null,recommendationCurrent=null;
+ const thaiDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+ const recRead=key=>{try{return localStorage.getItem(key);}catch{return null;}};
+ const recWrite=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
+ function recommendationClose(){
+   if(!recommendationDialog.open)return;
+   if(recommendationCurrent&&recommendationDialog.querySelector('input').checked)recWrite(recommendationCurrent.key+':skip',thaiDay());
+   recommendationDialog.close();recommendationCurrent=null;
+ }
+ recommendationDialog.querySelector('.recommend-close').onclick=recommendationClose;
+ recommendationDialog.addEventListener('cancel',e=>{e.preventDefault();recommendationClose();});
+ recommendationDialog.querySelector('.recommend-cta').onclick=()=>{
+   const current=recommendationCurrent;if(!current)return;
+   recommendationClose();
+   const s=app.state.series.find(s=>s.id===current.seriesId);
+   if(s?.episodes.some(e=>e.id===current.episodeId))app.openSeriesWatch(current.seriesId,current.episodeId);
+ };
+ function recommendationTick(){
+   if(!recommendationReady||!recommendationAuthReady||document.hidden||new URLSearchParams(location.search).get('intro')==='preview')return;
+   const cfg=app.state.settings.clipRecommendation||{}, now=Date.now();
+   const s=app.state.series.find(s=>s.id===cfg.seriesId), ep=s?.episodes.find(e=>e.id===cfg.episodeId);
+   const active=cfg.enabled===true&&s&&ep&&(!cfg.startsAt||now>=Date.parse(cfg.startsAt))&&(!cfg.endsAt||now<Date.parse(cfg.endsAt))&&
+     (cfg.audience==='members'?!!recommendationUser:cfg.audience==='guests'?!recommendationUser:true);
+   const key='ltmm:clip-recommend:'+String(cfg.revision||cfg.seriesId+':'+cfg.episodeId);
+   if(recommendationDialog.open){
+     if(!active||recommendationCurrent?.key!==key||app.activeView!=='home')recommendationClose();
+     return;
+   }
+   if(!active||recommendationSeen.has(key)||app.activeView!=='home'||$('view-home')?.getAttribute('aria-busy')==='true')return;
+   if(recRead(key+':skip')===thaiDay()||cfg.frequency==='once'&&recRead(key)==='seen'||cfg.frequency!=='entry'&&cfg.frequency!=='once'&&recRead(key)===thaiDay())return;
+   if(window.SiteIntro?.isOpen()||document.querySelector('dialog[open]')||['auth-modal','vip-modal','security-shield-overlay'].some(id=>!$(id)?.classList.contains('hidden')))return;
+   const img=recommendationDialog.querySelector('.recommend-art');
+   const url=couponImage(cfg.image||s.poster);
+   img.hidden=!url;img.onerror=()=>{img.hidden=true;};if(url)img.src=url;else img.removeAttribute('src');
+   recommendationDialog.querySelector('.recommend-title').textContent=cfg.title||s.title;
+   recommendationDialog.querySelector('.recommend-episode').textContent=(cfg.title?s.title+' · ':'')+ep.title+(s.isUncut||ep.isUncut?' · UNCUT':'');
+   const desc=recommendationDialog.querySelector('.recommend-description');
+   desc.textContent=cfg.description||'';desc.hidden=!desc.textContent;
+   recommendationDialog.querySelector('.recommend-cta').textContent=cfg.buttonText||'รับชมเลย';
+   recommendationDialog.querySelector('input').checked=false;
+   recommendationCurrent={key,seriesId:s.id,episodeId:ep.id};
+   recommendationDialog.showModal();
+   recommendationSeen.add(key);
+   if(cfg.frequency==='once')recWrite(key,'seen');else if(cfg.frequency!=='entry')recWrite(key,thaiDay());
+ }
+ setInterval(recommendationTick,750);
+
  let announcementDialog=null, announcementKey='';
  const dismissed=new Set();
  function closeAnnouncement(){if(announcementDialog){dismissed.add(announcementKey);try{sessionStorage.setItem(announcementKey,'1');}catch{} announcementDialog.close();announcementDialog.remove();announcementDialog=null;}}
@@ -2655,7 +2722,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  const url=st.announcementImage;let valid=false;try{valid=new URL(url).protocol==='https:';}catch{}
  const key='announcement:'+url;
  if(announcementDialog&&(st.announcementEnabled===false||!valid||key!==announcementKey)){announcementDialog.close();announcementDialog.remove();announcementDialog=null;}
- if(!valid||st.announcementEnabled===false||announcementDialog||app.activeView!=='home'||dismissed.has(key))return;
+ if(!valid||st.announcementEnabled===false||announcementDialog||app.activeView!=='home'||dismissed.has(key)||document.querySelector('dialog[open]')||['auth-modal','vip-modal','security-shield-overlay'].some(id=>!$(id)?.classList.contains('hidden')))return;
  try{if(sessionStorage.getItem(key))return;}catch{}
  const d=document.createElement('dialog');d.className='fixed inset-0 m-auto bg-luxury-card text-[#26212b] rounded-2xl p-3 w-max max-w-[94vw] max-h-[90dvh] overflow-auto border border-luxury-pink/40 backdrop:bg-black/80';d.setAttribute('aria-label','ป้ายประกาศ');
  const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','ปิดประกาศ');x.className='block ml-auto rounded-full bg-white/15 w-9 h-9 text-2xl mb-2';x.onclick=closeAnnouncement;
@@ -2664,10 +2731,10 @@ html.intro-lock,html.intro-lock body{overflow:hidden!important}
  d.addEventListener('cancel',e=>{e.preventDefault();closeAnnouncement();});img.onerror=()=>{if(announcementDialog===d){d.close();d.remove();announcementDialog=null;}};d.append(x,img,b);document.body.append(d);announcementDialog=d;announcementKey=key;d.showModal();
  }
  updateSupport(app.state.settings);
- const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);window.SiteIntro.apply(app.state.settings);updateSupport(app.state.settings);window.SiteIntro.afterClose(()=>showAnnouncement(app.state.settings));renderPlans();};
+ const oldApply=applyPublicCatalog;applyPublicCatalog=function(c){ready=Number.isFinite(Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)) && Number(c.settings?.promoActive ? c.settings?.promoPrice : c.settings?.pricePerMonth)>0;oldApply(c);window.SiteIntro.apply(app.state.settings);updateSupport(app.state.settings);window.SiteIntro.afterClose(()=>{showAnnouncement(app.state.settings);recommendationReady=true;});renderPlans();};
 
  renderPlans();
- sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(couponAccount&&session?.user?.id!==couponAccount)){profile=null;couponClear();}setTimeout(async()=>{try{await syncProfile();app.renderAll();void refreshCoupons();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
+ sb.auth.onAuthStateChange((event,session)=>{recommendationAuthReady=true;recommendationUser=session?.user?.id||null;if(event==='SIGNED_OUT'||(couponAccount&&session?.user?.id!==couponAccount)){profile=null;couponClear();}setTimeout(async()=>{try{await syncProfile();app.renderAll();void refreshCoupons();if(event==='PASSWORD_RECOVERY'){const password=prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)');if(password&&password.length>=6){const {error}=await sb.auth.updateUser({password});if(error)throw error;}}}catch(e){notify(e)}},0)});
  setInterval(async()=>{try{const was=app.isVip(),oldExpiry=profile?.vipExpiresAt;await syncProfile();if(was&&!app.isVip()||app.activeView==='watch'&&!app.isVip())app.renderAll();else if(oldExpiry!==profile?.vipExpiresAt&& !$('auth-modal')?.classList.contains('hidden'))app.syncAuthModalView();void refreshCoupons();}catch{profile=null;couponClear();app.renderAll();}},15000);setInterval(refreshPublicCatalog,60000);
 })();
 </script>
